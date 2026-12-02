@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import moviesRoutes from "./routes/movies.route.js";
 import authRoutes from "./routes/auth.route.js";
+import favoritesRoutes from "./routes/favorites.route.js";
 import { requireAuth } from "./middlewares/AuthMiddleware.js";
 import { errorMiddleware } from "./middlewares/ErrorMiddleware.js";
 
@@ -23,6 +24,7 @@ app.get("/api/health", (_request, response) => {
 
 // Enregistrer les routes
 app.use("/api/movies", requireAuth, moviesRoutes);
+app.use("/api/me/favorites", requireAuth, favoritesRoutes);
 app.use("/auth", authRoutes);
 
 // Gérer les routes inexistantes

@@ -29,22 +29,21 @@ export type AggregateFavorite = {
 export type FavoriteAvgAggregateOutputType = {
   id: number | null
   userId: number | null
-  tmdbId: number | null
+  mediaId: number | null
   rating: number | null
 }
 
 export type FavoriteSumAggregateOutputType = {
   id: number | null
   userId: number | null
-  tmdbId: number | null
+  mediaId: number | null
   rating: number | null
 }
 
 export type FavoriteMinAggregateOutputType = {
   id: number | null
   userId: number | null
-  tmdbId: number | null
-  type: $Enums.FilmType | null
+  mediaId: number | null
   rating: number | null
   comment: string | null
   createdAt: Date | null
@@ -53,8 +52,7 @@ export type FavoriteMinAggregateOutputType = {
 export type FavoriteMaxAggregateOutputType = {
   id: number | null
   userId: number | null
-  tmdbId: number | null
-  type: $Enums.FilmType | null
+  mediaId: number | null
   rating: number | null
   comment: string | null
   createdAt: Date | null
@@ -63,8 +61,7 @@ export type FavoriteMaxAggregateOutputType = {
 export type FavoriteCountAggregateOutputType = {
   id: number
   userId: number
-  tmdbId: number
-  type: number
+  mediaId: number
   rating: number
   comment: number
   createdAt: number
@@ -75,22 +72,21 @@ export type FavoriteCountAggregateOutputType = {
 export type FavoriteAvgAggregateInputType = {
   id?: true
   userId?: true
-  tmdbId?: true
+  mediaId?: true
   rating?: true
 }
 
 export type FavoriteSumAggregateInputType = {
   id?: true
   userId?: true
-  tmdbId?: true
+  mediaId?: true
   rating?: true
 }
 
 export type FavoriteMinAggregateInputType = {
   id?: true
   userId?: true
-  tmdbId?: true
-  type?: true
+  mediaId?: true
   rating?: true
   comment?: true
   createdAt?: true
@@ -99,8 +95,7 @@ export type FavoriteMinAggregateInputType = {
 export type FavoriteMaxAggregateInputType = {
   id?: true
   userId?: true
-  tmdbId?: true
-  type?: true
+  mediaId?: true
   rating?: true
   comment?: true
   createdAt?: true
@@ -109,8 +104,7 @@ export type FavoriteMaxAggregateInputType = {
 export type FavoriteCountAggregateInputType = {
   id?: true
   userId?: true
-  tmdbId?: true
-  type?: true
+  mediaId?: true
   rating?: true
   comment?: true
   createdAt?: true
@@ -206,8 +200,7 @@ export type FavoriteGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
 export type FavoriteGroupByOutputType = {
   id: number
   userId: number
-  tmdbId: number
-  type: $Enums.FilmType
+  mediaId: number
   rating: number | null
   comment: string | null
   createdAt: Date
@@ -239,44 +232,44 @@ export type FavoriteWhereInput = {
   NOT?: Prisma.FavoriteWhereInput | Prisma.FavoriteWhereInput[]
   id?: Prisma.IntFilter<"Favorite"> | number
   userId?: Prisma.IntFilter<"Favorite"> | number
-  tmdbId?: Prisma.IntFilter<"Favorite"> | number
-  type?: Prisma.EnumFilmTypeFilter<"Favorite"> | $Enums.FilmType
+  mediaId?: Prisma.IntFilter<"Favorite"> | number
   rating?: Prisma.IntNullableFilter<"Favorite"> | number | null
   comment?: Prisma.StringNullableFilter<"Favorite"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Favorite"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  media?: Prisma.XOR<Prisma.MediaScalarRelationFilter, Prisma.MediaWhereInput>
 }
 
 export type FavoriteOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
-  type?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   comment?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  media?: Prisma.MediaOrderByWithRelationInput
 }
 
 export type FavoriteWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  userId_mediaId?: Prisma.FavoriteUserIdMediaIdCompoundUniqueInput
   AND?: Prisma.FavoriteWhereInput | Prisma.FavoriteWhereInput[]
   OR?: Prisma.FavoriteWhereInput[]
   NOT?: Prisma.FavoriteWhereInput | Prisma.FavoriteWhereInput[]
   userId?: Prisma.IntFilter<"Favorite"> | number
-  tmdbId?: Prisma.IntFilter<"Favorite"> | number
-  type?: Prisma.EnumFilmTypeFilter<"Favorite"> | $Enums.FilmType
+  mediaId?: Prisma.IntFilter<"Favorite"> | number
   rating?: Prisma.IntNullableFilter<"Favorite"> | number | null
   comment?: Prisma.StringNullableFilter<"Favorite"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Favorite"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "id">
+  media?: Prisma.XOR<Prisma.MediaScalarRelationFilter, Prisma.MediaWhereInput>
+}, "id" | "userId_mediaId">
 
 export type FavoriteOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
-  type?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   comment?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -293,46 +286,41 @@ export type FavoriteScalarWhereWithAggregatesInput = {
   NOT?: Prisma.FavoriteScalarWhereWithAggregatesInput | Prisma.FavoriteScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"Favorite"> | number
   userId?: Prisma.IntWithAggregatesFilter<"Favorite"> | number
-  tmdbId?: Prisma.IntWithAggregatesFilter<"Favorite"> | number
-  type?: Prisma.EnumFilmTypeWithAggregatesFilter<"Favorite"> | $Enums.FilmType
+  mediaId?: Prisma.IntWithAggregatesFilter<"Favorite"> | number
   rating?: Prisma.IntNullableWithAggregatesFilter<"Favorite"> | number | null
   comment?: Prisma.StringNullableWithAggregatesFilter<"Favorite"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Favorite"> | Date | string
 }
 
 export type FavoriteCreateInput = {
-  tmdbId: number
-  type: $Enums.FilmType
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutFavoritesInput
+  media: Prisma.MediaCreateNestedOneWithoutFavoritesInput
 }
 
 export type FavoriteUncheckedCreateInput = {
   id?: number
   userId: number
-  tmdbId: number
-  type: $Enums.FilmType
+  mediaId: number
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
 }
 
 export type FavoriteUpdateInput = {
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutFavoritesNestedInput
+  media?: Prisma.MediaUpdateOneRequiredWithoutFavoritesNestedInput
 }
 
 export type FavoriteUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
+  mediaId?: Prisma.IntFieldUpdateOperationsInput | number
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -341,16 +329,13 @@ export type FavoriteUncheckedUpdateInput = {
 export type FavoriteCreateManyInput = {
   id?: number
   userId: number
-  tmdbId: number
-  type: $Enums.FilmType
+  mediaId: number
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
 }
 
 export type FavoriteUpdateManyMutationInput = {
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -359,8 +344,7 @@ export type FavoriteUpdateManyMutationInput = {
 export type FavoriteUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.IntFieldUpdateOperationsInput | number
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
+  mediaId?: Prisma.IntFieldUpdateOperationsInput | number
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -376,11 +360,15 @@ export type FavoriteOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type FavoriteUserIdMediaIdCompoundUniqueInput = {
+  userId: number
+  mediaId: number
+}
+
 export type FavoriteCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
-  type?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -389,15 +377,14 @@ export type FavoriteCountOrderByAggregateInput = {
 export type FavoriteAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrder
 }
 
 export type FavoriteMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
-  type?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -406,8 +393,7 @@ export type FavoriteMaxOrderByAggregateInput = {
 export type FavoriteMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
-  type?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   comment?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -416,7 +402,7 @@ export type FavoriteMinOrderByAggregateInput = {
 export type FavoriteSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  tmdbId?: Prisma.SortOrder
+  mediaId?: Prisma.SortOrder
   rating?: Prisma.SortOrder
 }
 
@@ -462,10 +448,6 @@ export type FavoriteUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.FavoriteScalarWhereInput | Prisma.FavoriteScalarWhereInput[]
 }
 
-export type EnumFilmTypeFieldUpdateOperationsInput = {
-  set?: $Enums.FilmType
-}
-
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
@@ -478,18 +460,58 @@ export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
 }
 
+export type FavoriteCreateNestedManyWithoutMediaInput = {
+  create?: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput> | Prisma.FavoriteCreateWithoutMediaInput[] | Prisma.FavoriteUncheckedCreateWithoutMediaInput[]
+  connectOrCreate?: Prisma.FavoriteCreateOrConnectWithoutMediaInput | Prisma.FavoriteCreateOrConnectWithoutMediaInput[]
+  createMany?: Prisma.FavoriteCreateManyMediaInputEnvelope
+  connect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+}
+
+export type FavoriteUncheckedCreateNestedManyWithoutMediaInput = {
+  create?: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput> | Prisma.FavoriteCreateWithoutMediaInput[] | Prisma.FavoriteUncheckedCreateWithoutMediaInput[]
+  connectOrCreate?: Prisma.FavoriteCreateOrConnectWithoutMediaInput | Prisma.FavoriteCreateOrConnectWithoutMediaInput[]
+  createMany?: Prisma.FavoriteCreateManyMediaInputEnvelope
+  connect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+}
+
+export type FavoriteUpdateManyWithoutMediaNestedInput = {
+  create?: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput> | Prisma.FavoriteCreateWithoutMediaInput[] | Prisma.FavoriteUncheckedCreateWithoutMediaInput[]
+  connectOrCreate?: Prisma.FavoriteCreateOrConnectWithoutMediaInput | Prisma.FavoriteCreateOrConnectWithoutMediaInput[]
+  upsert?: Prisma.FavoriteUpsertWithWhereUniqueWithoutMediaInput | Prisma.FavoriteUpsertWithWhereUniqueWithoutMediaInput[]
+  createMany?: Prisma.FavoriteCreateManyMediaInputEnvelope
+  set?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  disconnect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  delete?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  connect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  update?: Prisma.FavoriteUpdateWithWhereUniqueWithoutMediaInput | Prisma.FavoriteUpdateWithWhereUniqueWithoutMediaInput[]
+  updateMany?: Prisma.FavoriteUpdateManyWithWhereWithoutMediaInput | Prisma.FavoriteUpdateManyWithWhereWithoutMediaInput[]
+  deleteMany?: Prisma.FavoriteScalarWhereInput | Prisma.FavoriteScalarWhereInput[]
+}
+
+export type FavoriteUncheckedUpdateManyWithoutMediaNestedInput = {
+  create?: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput> | Prisma.FavoriteCreateWithoutMediaInput[] | Prisma.FavoriteUncheckedCreateWithoutMediaInput[]
+  connectOrCreate?: Prisma.FavoriteCreateOrConnectWithoutMediaInput | Prisma.FavoriteCreateOrConnectWithoutMediaInput[]
+  upsert?: Prisma.FavoriteUpsertWithWhereUniqueWithoutMediaInput | Prisma.FavoriteUpsertWithWhereUniqueWithoutMediaInput[]
+  createMany?: Prisma.FavoriteCreateManyMediaInputEnvelope
+  set?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  disconnect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  delete?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  connect?: Prisma.FavoriteWhereUniqueInput | Prisma.FavoriteWhereUniqueInput[]
+  update?: Prisma.FavoriteUpdateWithWhereUniqueWithoutMediaInput | Prisma.FavoriteUpdateWithWhereUniqueWithoutMediaInput[]
+  updateMany?: Prisma.FavoriteUpdateManyWithWhereWithoutMediaInput | Prisma.FavoriteUpdateManyWithWhereWithoutMediaInput[]
+  deleteMany?: Prisma.FavoriteScalarWhereInput | Prisma.FavoriteScalarWhereInput[]
+}
+
 export type FavoriteCreateWithoutUserInput = {
-  tmdbId: number
-  type: $Enums.FilmType
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
+  media: Prisma.MediaCreateNestedOneWithoutFavoritesInput
 }
 
 export type FavoriteUncheckedCreateWithoutUserInput = {
   id?: number
-  tmdbId: number
-  type: $Enums.FilmType
+  mediaId: number
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
@@ -526,34 +548,70 @@ export type FavoriteScalarWhereInput = {
   NOT?: Prisma.FavoriteScalarWhereInput | Prisma.FavoriteScalarWhereInput[]
   id?: Prisma.IntFilter<"Favorite"> | number
   userId?: Prisma.IntFilter<"Favorite"> | number
-  tmdbId?: Prisma.IntFilter<"Favorite"> | number
-  type?: Prisma.EnumFilmTypeFilter<"Favorite"> | $Enums.FilmType
+  mediaId?: Prisma.IntFilter<"Favorite"> | number
   rating?: Prisma.IntNullableFilter<"Favorite"> | number | null
   comment?: Prisma.StringNullableFilter<"Favorite"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Favorite"> | Date | string
 }
 
+export type FavoriteCreateWithoutMediaInput = {
+  rating?: number | null
+  comment?: string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutFavoritesInput
+}
+
+export type FavoriteUncheckedCreateWithoutMediaInput = {
+  id?: number
+  userId: number
+  rating?: number | null
+  comment?: string | null
+  createdAt?: Date | string
+}
+
+export type FavoriteCreateOrConnectWithoutMediaInput = {
+  where: Prisma.FavoriteWhereUniqueInput
+  create: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput>
+}
+
+export type FavoriteCreateManyMediaInputEnvelope = {
+  data: Prisma.FavoriteCreateManyMediaInput | Prisma.FavoriteCreateManyMediaInput[]
+}
+
+export type FavoriteUpsertWithWhereUniqueWithoutMediaInput = {
+  where: Prisma.FavoriteWhereUniqueInput
+  update: Prisma.XOR<Prisma.FavoriteUpdateWithoutMediaInput, Prisma.FavoriteUncheckedUpdateWithoutMediaInput>
+  create: Prisma.XOR<Prisma.FavoriteCreateWithoutMediaInput, Prisma.FavoriteUncheckedCreateWithoutMediaInput>
+}
+
+export type FavoriteUpdateWithWhereUniqueWithoutMediaInput = {
+  where: Prisma.FavoriteWhereUniqueInput
+  data: Prisma.XOR<Prisma.FavoriteUpdateWithoutMediaInput, Prisma.FavoriteUncheckedUpdateWithoutMediaInput>
+}
+
+export type FavoriteUpdateManyWithWhereWithoutMediaInput = {
+  where: Prisma.FavoriteScalarWhereInput
+  data: Prisma.XOR<Prisma.FavoriteUpdateManyMutationInput, Prisma.FavoriteUncheckedUpdateManyWithoutMediaInput>
+}
+
 export type FavoriteCreateManyUserInput = {
   id?: number
-  tmdbId: number
-  type: $Enums.FilmType
+  mediaId: number
   rating?: number | null
   comment?: string | null
   createdAt?: Date | string
 }
 
 export type FavoriteUpdateWithoutUserInput = {
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  media?: Prisma.MediaUpdateOneRequiredWithoutFavoritesNestedInput
 }
 
 export type FavoriteUncheckedUpdateWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
+  mediaId?: Prisma.IntFieldUpdateOperationsInput | number
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -561,8 +619,38 @@ export type FavoriteUncheckedUpdateWithoutUserInput = {
 
 export type FavoriteUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  tmdbId?: Prisma.IntFieldUpdateOperationsInput | number
-  type?: Prisma.EnumFilmTypeFieldUpdateOperationsInput | $Enums.FilmType
+  mediaId?: Prisma.IntFieldUpdateOperationsInput | number
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type FavoriteCreateManyMediaInput = {
+  id?: number
+  userId: number
+  rating?: number | null
+  comment?: string | null
+  createdAt?: Date | string
+}
+
+export type FavoriteUpdateWithoutMediaInput = {
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutFavoritesNestedInput
+}
+
+export type FavoriteUncheckedUpdateWithoutMediaInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type FavoriteUncheckedUpdateManyWithoutMediaInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   comment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -573,67 +661,69 @@ export type FavoriteUncheckedUpdateManyWithoutUserInput = {
 export type FavoriteSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  tmdbId?: boolean
-  type?: boolean
+  mediaId?: boolean
   rating?: boolean
   comment?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["favorite"]>
 
 export type FavoriteSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  tmdbId?: boolean
-  type?: boolean
+  mediaId?: boolean
   rating?: boolean
   comment?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["favorite"]>
 
 export type FavoriteSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  tmdbId?: boolean
-  type?: boolean
+  mediaId?: boolean
   rating?: boolean
   comment?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["favorite"]>
 
 export type FavoriteSelectScalar = {
   id?: boolean
   userId?: boolean
-  tmdbId?: boolean
-  type?: boolean
+  mediaId?: boolean
   rating?: boolean
   comment?: boolean
   createdAt?: boolean
 }
 
-export type FavoriteOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "tmdbId" | "type" | "rating" | "comment" | "createdAt", ExtArgs["result"]["favorite"]>
+export type FavoriteOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "mediaId" | "rating" | "comment" | "createdAt", ExtArgs["result"]["favorite"]>
 export type FavoriteInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }
 export type FavoriteIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }
 export type FavoriteIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>
 }
 
 export type $FavoritePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Favorite"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    media: Prisma.$MediaPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     userId: number
-    tmdbId: number
-    type: $Enums.FilmType
+    mediaId: number
     rating: number | null
     comment: string | null
     createdAt: Date
@@ -1032,6 +1122,7 @@ readonly fields: FavoriteFieldRefs;
 export interface Prisma__FavoriteClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  media<T extends Prisma.MediaDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MediaDefaultArgs<ExtArgs>>): Prisma.Prisma__MediaClient<runtime.Types.Result.GetResult<Prisma.$MediaPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1063,8 +1154,7 @@ export interface Prisma__FavoriteClient<T, Null = never, ExtArgs extends runtime
 export interface FavoriteFieldRefs {
   readonly id: Prisma.FieldRef<"Favorite", 'Int'>
   readonly userId: Prisma.FieldRef<"Favorite", 'Int'>
-  readonly tmdbId: Prisma.FieldRef<"Favorite", 'Int'>
-  readonly type: Prisma.FieldRef<"Favorite", 'FilmType'>
+  readonly mediaId: Prisma.FieldRef<"Favorite", 'Int'>
   readonly rating: Prisma.FieldRef<"Favorite", 'Int'>
   readonly comment: Prisma.FieldRef<"Favorite", 'String'>
   readonly createdAt: Prisma.FieldRef<"Favorite", 'DateTime'>

@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Favorite: 'Favorite',
+  Media: 'Media',
   RefreshToken: 'RefreshToken'
 } as const
 
@@ -82,14 +83,29 @@ export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof User
 export const FavoriteScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
-  tmdbId: 'tmdbId',
-  type: 'type',
+  mediaId: 'mediaId',
   rating: 'rating',
   comment: 'comment',
   createdAt: 'createdAt'
 } as const
 
 export type FavoriteScalarFieldEnum = (typeof FavoriteScalarFieldEnum)[keyof typeof FavoriteScalarFieldEnum]
+
+
+export const MediaScalarFieldEnum = {
+  id: 'id',
+  tmdbId: 'tmdbId',
+  type: 'type',
+  title: 'title',
+  posterPath: 'posterPath',
+  overview: 'overview',
+  voteAverage: 'voteAverage',
+  releaseDate: 'releaseDate',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaScalarFieldEnum = (typeof MediaScalarFieldEnum)[keyof typeof MediaScalarFieldEnum]
 
 
 export const RefreshTokenScalarFieldEnum = {
