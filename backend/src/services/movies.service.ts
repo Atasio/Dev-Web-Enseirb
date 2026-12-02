@@ -3,12 +3,22 @@ import {
   tmdbMovieDetailsSchema,
   tmdbTvDetailsSchema
 } from "../schemas/movies.schema.js";
+import { getCachedValue, setCachedValue } from "../utils/cache.js";
 
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
 // Récupération des films populaires
 export async function getMovies() {
+  const cacheKey = "popular";
+  const cachedMovies = getCachedValue<Awaited<ReturnType<Response["json"]>>>(cacheKey);
+
+  if (cachedMovies !== undefined) {
+    console.log(`[cache] HIT ${cacheKey}`);
+    return cachedMovies;
+  }
+
+  console.log(`[cache] MISS ${cacheKey}`);
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
@@ -26,12 +36,39 @@ export async function getMovies() {
     throw new Error(`Failed to fetch movies: ${response.status} ${response.statusText}`);
   }
 
-  return response.json();
+  const movies = await response.json();
+
+  if (movies !== null && typeof movies === "object") {
+    setCachedValue(cacheKey, movies);
+  }
+
+  return movies;
 }
 
 
 // Recherche, validation et uniformisation des films et des séries
 export async function searchMovies(query: string) {
+  const cacheKey = `search:${query.trim().toLowerCase()}`;
+  const cachedMovies = getCachedValue<{
+    page: number;
+    results: {
+      id: number;
+      title: string;
+      type: "movie" | "tv";
+      poster_path: string | null;
+      vote_average: number;
+      overview: string;
+    }[];
+    total_pages: number;
+    total_results: number;
+  }>(cacheKey);
+
+  if (cachedMovies !== undefined) {
+    console.log(`[cache] HIT ${cacheKey}`);
+    return cachedMovies;
+  }
+
+  console.log(`[cache] MISS ${cacheKey}`);
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
@@ -77,16 +114,42 @@ export async function searchMovies(query: string) {
     overview: item.overview
   }));
 
-  return {
+  const movies = {
     page: data.page,
     results: results,
     total_pages: data.total_pages,
     total_results: data.total_results
   };
+
+  setCachedValue(cacheKey, movies);
+
+  return movies;
 }
 
 // Récupération, validation et uniformisation des détails d'un film ou d'une série
 export async function getMovieDetails(type: "movie" | "tv", id: number) {
+  const cacheKey = `details:${type}:${id}`;
+  const cachedMovie = getCachedValue<{
+    id: number;
+    type: "movie" | "tv";
+    title: string;
+    overview: string;
+    poster_path: string | null;
+    backdrop_path: string | null;
+    vote_average: number;
+    genres: { id: number; name: string }[];
+    release_date: string;
+    runtime: number | null;
+    number_of_seasons: number | null;
+    number_of_episodes: number | null;
+  }>(cacheKey);
+
+  if (cachedMovie !== undefined) {
+    console.log(`[cache] HIT ${cacheKey}`);
+    return cachedMovie;
+  }
+
+  console.log(`[cache] MISS ${cacheKey}`);
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
@@ -119,7 +182,7 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
 
     const data = validation.data;
 
-    return {
+    const movie = {
       id: data.id,
       type: type,
       title: data.title,
@@ -133,6 +196,10 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
       number_of_seasons: null,
       number_of_episodes: null
     };
+
+    setCachedValue(cacheKey, movie);
+
+    return movie;
   }
 
   const validation = tmdbTvDetailsSchema.safeParse(rawData);
@@ -143,7 +210,7 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
 
   const data = validation.data;
 
-  return {
+  const movie = {
     id: data.id,
     type: type,
     title: data.name,
@@ -157,4 +224,8 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
     number_of_seasons: data.number_of_seasons,
     number_of_episodes: data.number_of_episodes
   };
+
+  setCachedValue(cacheKey, movie);
+
+  return movie;
 }
