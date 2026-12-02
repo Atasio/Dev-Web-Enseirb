@@ -1,0 +1,189 @@
+import assert from "node:assert/strict";
+import { after, afterEach, before, mock, test } from "node:test";
+
+import {
+  CACHE_MAX_ENTRIES,
+  CACHE_TTL,
+  cache,
+} from "../src/utils/cache.js";
+import {
+  getMovieDetails,
+  getMovies,
+  searchMovies,
+} from "../src/services/movies.service.js";
+import { logger } from "../src/utils/logger.js";
+
+const originalFetch = globalThis.fetch;
+const originalToken = process.env.TMDB_API_KEY;
+
+// Crée une réponse JSON simulée
+function createJsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+// Crée une réponse de recherche valide
+function createSearchResponse() {
+  return {
+    page: 1,
+    results: [
+      {
+        id: 1,
+        media_type: "movie",
+        title: "Batman",
+        poster_path: "/batman.jpg",
+        vote_average: 8,
+        overview: "Un film Batman",
+      },
+    ],
+    total_pages: 1,
+    total_results: 1,
+  };
+}
+
+// Crée une réponse de détails valide
+function createMovieDetailsResponse() {
+  return {
+    id: 157336,
+    title: "Interstellar",
+    overview: "Un voyage spatial",
+    poster_path: "/interstellar.jpg",
+    backdrop_path: "/space.jpg",
+    vote_average: 8.5,
+    genres: [{ id: 18, name: "Drame" }],
+    release_date: "2014-11-05",
+    runtime: 169,
+  };
+}
+
+before(() => {
+  process.env.TMDB_API_KEY = "test-token";
+});
+
+afterEach(() => {
+  cache.clear();
+  globalThis.fetch = originalFetch;
+  mock.restoreAll();
+});
+
+after(() => {
+  if (originalToken === undefined) {
+    delete process.env.TMDB_API_KEY;
+  } else {
+    process.env.TMDB_API_KEY = originalToken;
+  }
+});
+
+test("configure la capacité et le TTL demandés", async () => {
+  assert.equal(cache.max, CACHE_MAX_ENTRIES);
+  assert.equal(cache.ttl, CACHE_TTL);
+
+  cache.set("temporary", { value: true }, { ttl: 20 });
+  await new Promise((resolve) => setTimeout(resolve, 40));
+
+  assert.equal(cache.get("temporary"), undefined);
+});
+
+test("évince l'entrée la moins récemment utilisée", () => {
+  for (let index = 0; index < CACHE_MAX_ENTRIES; index += 1) {
+    cache.set(`entry:${index}`, { index });
+  }
+
+  cache.get("entry:0");
+  cache.set(`entry:${CACHE_MAX_ENTRIES}`, { index: CACHE_MAX_ENTRIES });
+
+  assert.equal(cache.has("entry:0"), true);
+  assert.equal(cache.has("entry:1"), false);
+});
+
+test("met en cache le catalogue avec un MISS puis un HIT", async () => {
+  let fetchCount = 0;
+  const infoLog = mock.method(logger, "info", () => undefined);
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return createJsonResponse({ results: [{ id: 1, title: "Film" }] });
+  };
+
+  await getMovies();
+  await getMovies();
+
+  assert.equal(fetchCount, 1);
+  assert.deepEqual(
+    infoLog.mock.calls.map((call) => call.arguments[0]),
+    [
+      { event: "cache", cacheStatus: "MISS", cacheKey: "popular" },
+      { event: "cache", cacheStatus: "HIT", cacheKey: "popular" },
+    ],
+  );
+});
+
+test("normalise la clé de recherche", async () => {
+  let fetchCount = 0;
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return createJsonResponse(createSearchResponse());
+  };
+
+  const firstResult = await searchMovies(" Batman ");
+  const secondResult = await searchMovies("batman");
+
+  assert.equal(fetchCount, 1);
+  assert.deepEqual(secondResult, firstResult);
+  assert.equal(cache.has("search:batman"), true);
+});
+
+test("met en cache les détails utilisés par les favoris", async () => {
+  let fetchCount = 0;
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return createJsonResponse(createMovieDetailsResponse());
+  };
+
+  const firstResult = await getMovieDetails("movie", 157336);
+  const secondResult = await getMovieDetails("movie", 157336);
+
+  assert.equal(fetchCount, 1);
+  assert.deepEqual(secondResult, firstResult);
+  assert.equal(cache.has("details:movie:157336"), true);
+});
+
+test("ne met pas les erreurs HTTP en cache", async () => {
+  let fetchCount = 0;
+  const warnLog = mock.method(logger, "warn", () => undefined);
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return createJsonResponse({ error: "TMDB indisponible" }, 503);
+  };
+
+  await assert.rejects(getMovies(), /Failed to fetch movies/);
+  await assert.rejects(getMovies(), /Failed to fetch movies/);
+
+  assert.equal(fetchCount, 2);
+  assert.equal(cache.has("popular"), false);
+  assert.equal(warnLog.mock.callCount(), 2);
+  assert.equal(warnLog.mock.calls[0]?.arguments[0].status, 503);
+});
+
+test("ne met pas les réponses invalides en cache", async () => {
+  let fetchCount = 0;
+  const errorLog = mock.method(logger, "error", () => undefined);
+
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return createJsonResponse({ invalid: true });
+  };
+
+  await assert.rejects(searchMovies("invalid"), /TMDB est invalide/);
+  await assert.rejects(searchMovies("invalid"), /TMDB est invalide/);
+
+  assert.equal(fetchCount, 2);
+  assert.equal(cache.has("search:invalid"), false);
+  assert.equal(errorLog.mock.callCount(), 2);
+  assert.equal(errorLog.mock.calls[0]?.arguments[0].operation, "search");
+});
