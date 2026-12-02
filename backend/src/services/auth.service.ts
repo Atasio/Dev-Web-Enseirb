@@ -66,60 +66,46 @@ async function register(email: string, password: string) {
   return toPublicUser(newUser);
 }
 
+// Hash factice : on compare toujours un mot de passe, même si l'email est inconnu (temps de réponse homogène)
+const DUMMY_HASH = bcrypt.hashSync("dummy-password", saltRounds);
+
 async function login(email: string, password: string) {
-  // Find the user by email
   const user = await prisma.user.findUnique({
     where: { email },
   });
 
-  if (!user) {
+  // Même réponse (401) pour un email inconnu et un mauvais mot de passe : on ne révèle pas quels emails existent
+  const isPasswordValid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !isPasswordValid) {
     throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
-  // Compare the provided password with the stored hash
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-
-  if (!isPasswordValid) {
-    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
-  }
-
-  // Generate the access token and the refresh token
   const accessToken = generateAccessToken(user.id);
   const refreshToken = await issueRefreshToken(user.id);
 
   return { user: toPublicUser(user), accessToken, refreshToken };
 }
 
+// Rotation : l'ancien refresh token est consommé (supprimé) et remplacé par un nouveau
 async function refreshToken(refreshToken: string) {
-  // Verify the signature and the expiration of the refresh token
+  const invalid = () => new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
+
   let payload: TokenPayload;
   try {
     payload = jwt.verify(refreshToken, process.env.AUTH_REFRESH_SECRET!) as TokenPayload;
   } catch {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
+    throw invalid();
   }
 
-  // Rotation : on supprime l'ancien token. S'il n'existait plus (déjà utilisé,
-  // révoqué par un logout ou expiré), rien n'est supprimé et on refuse.
-  // Supprimer et vérifier en une seule requête évite que deux appels simultanés
-  // avec le même token réussissent tous les deux.
+  // Suppression atomique : un refresh token ne peut servir qu'une fois (rejeu ou token révoqué -> 401)
   const { count } = await prisma.refreshToken.deleteMany({
     where: { tokenHash: hashToken(refreshToken), expiresAt: { gt: new Date() } },
   });
-  if (count === 0) {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
-  }
+  if (count === 0) throw invalid();
 
-  // Find the user linked to the refresh token
-  const user = await prisma.user.findUnique({
-    where: { id: payload.id },
-  });
+  const user = await prisma.user.findUnique({ where: { id: payload.id } });
+  if (!user) throw invalid();
 
-  if (!user) {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
-  }
-
-  // Nouvelle paire de tokens
   return {
     accessToken: generateAccessToken(user.id),
     refreshToken: await issueRefreshToken(user.id),

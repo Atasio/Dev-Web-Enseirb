@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import jwt from "jsonwebtoken";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
+import { prisma } from "../src/lib/db.js";
 
 let server: Server;
 let baseUrl: string;
@@ -152,4 +153,69 @@ describe("POST /auth/refresh", () => {
         expect(res.status).toBe(401);
     });
 
+});
+
+describe("Cas limites de l'authentification", () => {
+    it("refuse des données d'inscription invalides (400 VALIDATION_ERROR)", async () => {
+        const badEmail = await post("/auth/register", { email: "pas-un-email", password });
+        const shortPassword = await post("/auth/register", { email: newEmail(), password: "123" });
+
+        expect(badEmail.status).toBe(400);
+        expect(badEmail.body.error.code).toBe("VALIDATION_ERROR");
+        expect(shortPassword.status).toBe(400);
+        expect(shortPassword.body.error.details[0].field).toBe("password");
+    });
+
+    it("répond pareil pour un email inconnu et un mauvais mot de passe", async () => {
+        const { user } = await registerAndLogin();
+        const wrongPassword = await post("/auth/login", { email: user.email, password: "mauvais-mdp" });
+        const unknownEmail = await post("/auth/login", { email: newEmail(), password: "mauvais-mdp" });
+
+        expect(unknownEmail.status).toBe(401);
+        expect(unknownEmail.body).toEqual(wrongPassword.body);
+    });
+
+    it("émet des JWT signés avec des secrets distincts", async () => {
+        const { user, accessToken, refreshToken } = await registerAndLogin();
+
+        const access = jwt.verify(accessToken, process.env.AUTH_SECRET!) as { id: number };
+        const refresh = jwt.verify(refreshToken, process.env.AUTH_REFRESH_SECRET!) as { id: number };
+        expect(access.id).toBe(user.id);
+        expect(refresh.id).toBe(user.id);
+
+        // Un access token ne peut pas servir de refresh token
+        expect((await post("/auth/refresh", { refreshToken: accessToken })).status).toBe(401);
+    });
+
+    it("ne stocke jamais le refresh token en clair", async () => {
+        const { refreshToken } = await registerAndLogin();
+        const stored = await prisma.refreshToken.findMany();
+
+        expect(stored.length).toBeGreaterThan(0);
+        expect(stored.some((t) => refreshToken.includes(t.tokenHash) || t.tokenHash === refreshToken)).toBe(false);
+    });
+
+    it("laisse passer un seul des deux refresh simultanés avec le même token", async () => {
+        const { refreshToken } = await registerAndLogin();
+        const results = await Promise.all([
+            post("/auth/refresh", { refreshToken }),
+            post("/auth/refresh", { refreshToken }),
+        ]);
+
+        expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+    });
+
+    it("refuse un refresh token falsifié (401) ou un corps vide (400)", async () => {
+        const forged = jwt.sign({ id: 1 }, "mauvais-secret");
+
+        expect((await post("/auth/refresh", { refreshToken: forged })).status).toBe(401);
+        expect((await post("/auth/refresh", {})).status).toBe(400);
+    });
+
+    it("rend le logout idempotent (204 deux fois)", async () => {
+        const { refreshToken } = await registerAndLogin();
+
+        expect((await post("/auth/logout", { refreshToken })).status).toBe(204);
+        expect((await post("/auth/logout", { refreshToken })).status).toBe(204);
+    });
 });

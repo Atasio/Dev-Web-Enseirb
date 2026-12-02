@@ -2,7 +2,7 @@
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { MediaItem } from "../services/movies.service";
-import { tokenStorage } from "../services/token";
+import { useAuthStore } from "../stores/auth.store";
 import { useFavoritesStore } from "../stores/favorites.store";
 
 const props = withDefaults(defineProps<{
@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
 const route = useRoute();
 const router = useRouter();
 const favoritesStore = useFavoritesStore();
+const auth = useAuthStore();
 
 const favorite = computed(() =>
   favoritesStore.isFavorite(props.media.type, props.media.id),
@@ -25,7 +26,7 @@ const pending = computed(() =>
 
 // Ajoute ou supprime le favori
 async function toggleFavorite() {
-  if (!tokenStorage.hasSession()) {
+  if (!auth.isLoggedIn) {
     await router.push({
       name: "login",
       query: { redirect: route.fullPath },

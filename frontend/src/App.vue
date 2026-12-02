@@ -2,16 +2,18 @@
 import { onMounted, watch } from "vue";
 import { RouterLink, RouterView, useRouter } from "vue-router";
 import SearchBar from "./components/SearchBar.vue";
-import { logout } from "./services/auth.service";
-import { isLoggedIn } from "./services/token";
+import { storeToRefs } from "pinia";
+import { useAuthStore } from "./stores/auth.store";
 import { useFavoritesStore } from "./stores/favorites.store";
 
 const router = useRouter();
+const authStore = useAuthStore();
+const { isLoggedIn } = storeToRefs(authStore);
 const favoritesStore = useFavoritesStore();
 
 // Déconnecte l'utilisateur et redirige vers la connexion
 async function handleLogout() {
-  await logout();
+  await authStore.logout();
   await router.push({ name: "login" });
 }
 

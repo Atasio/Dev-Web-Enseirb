@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { tokenStorage } from "../services/token";
+import { useAuthStore } from "../stores/auth.store";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,7 +15,7 @@ const router = createRouter({
 
 // Seules les routes marquées requiresAuth (favoris) exigent une session
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !tokenStorage.hasSession()) {
+  if (to.meta.requiresAuth && !useAuthStore().isLoggedIn) {
     return { name: "login", query: { redirect: to.fullPath } };
   }
 });
