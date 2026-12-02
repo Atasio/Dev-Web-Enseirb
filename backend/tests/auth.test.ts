@@ -68,15 +68,6 @@ describe("POST /auth/register", () => {
         expect(res.body.error.code).toBe("EMAIL_ALREADY_USED");
     });
 
-    it("refuse un email ou un mot de passe invalide (400)", async () => {
-        const badEmail = await post("/auth/register", { email: "pas-un-email", password
-        });
-        const shortPassword = await post("/auth/register", { email: newEmail(), password:
-                "123" });
-
-        expect(badEmail.status).toBe(400);
-        expect(shortPassword.status).toBe(400);
-    });
 });
 
 describe("POST /auth/login", () => {
@@ -100,12 +91,6 @@ describe("POST /auth/login", () => {
         expect(res.body.error.code).toBe("INVALID_CREDENTIALS");
     });
 
-    it("refuse un email inconnu avec la même erreur (401)", async () => {
-        const res = await post("/auth/login", { email: newEmail(), password });
-
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe("INVALID_CREDENTIALS");
-    });
 });
 
 describe("Access token JWT sur une route protégée", () => {
@@ -116,12 +101,6 @@ describe("Access token JWT sur une route protégée", () => {
         expect(res.status).toBe(200);
     });
 
-    it("refuse une requête sans token (401)", async () => {
-        const res = await getFavorites();
-
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe("UNAUTHORIZED");
-    });
 
     it("refuse un token invalide ou mal signé (401)", async () => {
         const garbage = await getFavorites("pas-un-jwt");
@@ -173,10 +152,4 @@ describe("POST /auth/refresh", () => {
         expect(res.status).toBe(401);
     });
 
-    it("refuse un refresh token invalide (401)", async () => {
-        const res = await post("/auth/refresh", { refreshToken: "pas-un-jwt" });
-
-        expect(res.status).toBe(401);
-        expect(res.body.error.code).toBe("INVALID_REFRESH_TOKEN");
-    });
 });

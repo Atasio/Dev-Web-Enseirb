@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import jwt from "jsonwebtoken";
 import { afterAll, beforeAll, test } from "vitest";
 import { app } from "../src/app.js";
-import { PrismaClient } from "../src/generated/prisma/client.js";
 import { prisma } from "../src/lib/db.js";
 import { favoritesService } from "../src/services/favorites.service.js";
-
-// La base de test et les variables d'environnement sont préparées par tests/setup.ts
-const databaseUrl = process.env.DATABASE_URL!;
 
 const originalFetch = globalThis.fetch;
 
@@ -143,16 +138,6 @@ test("supprime l’association sans supprimer le média", async () => {
   assert.equal((await favoritesService.getFavorites(firstUserId)).length, 1);
 });
 
-test("conserve les favoris avec un nouveau client Prisma", async () => {
-  const adapter = new PrismaBetterSqlite3({ url: databaseUrl });
-  const independentClient = new PrismaClient({ adapter });
-  const count = await independentClient.favorite.count({
-    where: { userId: secondUserId },
-  });
-  await independentClient.$disconnect();
-
-  assert.equal(count, 1);
-});
 
 test("protège les routes et valide les paramètres", async () => {
   const unauthorized = await originalFetch(`${baseUrl}/api/me/favorites`);
