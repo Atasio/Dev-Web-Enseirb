@@ -1,21 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
 model User {
   id    Int    @id @default(autoincrement())
   email String @unique
   passwordHash String 
   createdAt DateTime @default(now())
   favorites Favorite[]
+  refreshTokens RefreshToken[]
 }
 
 model Favorite {
   id        Int      @id @default(autoincrement())
   userId    Int
-  tmdbId    Int
-  type      FilmType 
+  mediaId   Int
   rating    Int?     // optional
   comment   String?  // optional
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+  media Media @relation(fields: [mediaId], references: [id])
+
+  @@unique([userId, mediaId])
+}
+
+model Media {
+  id          Int        @id @default(autoincrement())
+  tmdbId      Int
+  type        FilmType
+  title       String
+  posterPath  String?
+  overview    String
+  voteAverage Float
+  releaseDate String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  favorites   Favorite[]
+
+  @@unique([tmdbId, type])
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique // SHA-256 du refresh token (jamais stocké en clair)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum FilmType {

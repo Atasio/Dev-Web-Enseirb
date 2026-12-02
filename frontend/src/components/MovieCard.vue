@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import type { MediaItem } from "../services/movies.service";
+import FavoriteButton from "./FavoriteButton.vue";
 
 defineProps<{
   movie: MediaItem;
@@ -8,15 +9,17 @@ defineProps<{
 </script>
 
 <template>
-  <RouterLink
-    class="group block min-w-0 rounded-lg transition duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b10]"
-    :to="{
-      name: 'movie-details',
-      params: { type: movie.type, id: movie.id },
-    }"
-    :aria-label="`Voir les détails de ${movie.title}`"
+  <article
+    class="group relative min-w-0 overflow-hidden rounded-lg bg-zinc-900 transition duration-200 hover:-translate-y-1"
   >
-    <article class="overflow-hidden rounded-lg bg-zinc-900">
+    <RouterLink
+      class="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914]"
+      :to="{
+        name: 'movie-details',
+        params: { type: movie.type, id: movie.id },
+      }"
+      :aria-label="`Voir les détails de ${movie.title}`"
+    >
       <div class="aspect-[2/3] overflow-hidden bg-zinc-800">
         <img
           v-if="movie.poster_path"
@@ -51,6 +54,11 @@ defineProps<{
           {{ movie.overview }}
         </p>
       </div>
-    </article>
-  </RouterLink>
+    </RouterLink>
+
+    <FavoriteButton
+      class="absolute right-2 top-2 z-10"
+      :media="movie"
+    />
+  </article>
 </template>

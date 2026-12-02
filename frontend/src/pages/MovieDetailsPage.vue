@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import FavoriteButton from "../components/FavoriteButton.vue";
 import {
   getMovieDetails,
   type MediaDetails,
@@ -151,22 +152,11 @@ watch(
             </span>
           </div>
 
-          <button
-            type="button"
-            class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#e50914] px-5 py-2.5 font-semibold text-white transition hover:bg-[#f6121d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b10] sm:w-auto"
-          >
-            <svg
-              class="size-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
-            </svg>
-            Ajouter aux favoris
-          </button>
+          <FavoriteButton
+            class="mt-5 w-full sm:w-auto"
+            :media="mediaDetails"
+            show-label
+          />
 
           <div
             class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-zinc-800 py-4 text-sm sm:grid-cols-3"
