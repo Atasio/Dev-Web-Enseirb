@@ -1,7 +1,8 @@
 import cors from "cors";
 import express from "express";
-import type { NextFunction, Request, Response } from "express";
 import moviesRoutes from "./routes/movies.route.js";
+import authRoutes from "./routes/auth.route.js";
+import { errorMiddleware } from "./middlewares/ErrorMiddleware.js";
 
 export const app = express();
 
@@ -19,8 +20,9 @@ app.get("/api/health", (_request, response) => {
   response.json({ status: "ok", service: "seenflix-api" });
 });
 
-// Enregistrer les routes des films
+// Enregistrer les routes
 app.use("/api/movies", moviesRoutes);
+app.use("/api/auth", authRoutes);
 
 // Gérer les routes inexistantes
 app.use((_req, res) => {
@@ -32,19 +34,5 @@ app.use((_req, res) => {
   });
 });
 
-app.use(
-  (
-    error: unknown,
-    _request: Request,
-    response: Response,
-    _next: NextFunction,
-  ) => {
-    console.error(error);
-    response.status(500).json({
-      error: {
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Une erreur est survenue lors du traitement de la requête.",
-      },
-    });
-  },
-);
+// Gestion centralisée des erreurs (Zod, HttpError, inattendues)
+app.use(errorMiddleware);
