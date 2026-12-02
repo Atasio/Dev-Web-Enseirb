@@ -20,4 +20,10 @@ async function refreshTokenController(req: Request, res: Response) {
     res.status(200).json({ accessToken: newAccessToken });
 }
 
-export const authController = { registerController, loginController, refreshTokenController };
+async function logoutController(req: Request, res: Response) {
+    const { refreshToken } = req.body;
+    await authService.logout(refreshToken);
+    res.status(204).send();
+}
+
+export const authController = { registerController, loginController, refreshTokenController, logoutController };

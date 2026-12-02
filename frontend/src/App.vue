@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from "vue-router";
+import { RouterLink, RouterView, useRouter } from "vue-router";
+import { logout } from "./services/auth.service";
+import { isLoggedIn } from "./services/token";
+
+const router = useRouter();
+
+async function handleLogout() {
+  await logout();
+  await router.push({ name: "login" });
+}
 </script>
 
 <template>
@@ -9,7 +18,8 @@ import { RouterLink, RouterView } from "vue-router";
       <nav aria-label="Navigation principale">
         <RouterLink to="/search">Recherche</RouterLink>
         <RouterLink to="/favorites">Favoris</RouterLink>
-        <RouterLink to="/login">Connexion</RouterLink>
+        <button v-if="isLoggedIn" class="nav-button" type="button" @click="handleLogout">Déconnexion</button>
+        <RouterLink v-else to="/login">Connexion</RouterLink>
       </nav>
     </header>
 

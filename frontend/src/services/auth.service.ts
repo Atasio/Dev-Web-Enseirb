@@ -7,6 +7,16 @@ export async function login(email: string, password: string) {
   tokenStorage.setTokens(data.accessToken, data.refreshToken);
 }
 
+// Révoque le refresh token côté serveur, puis efface la session locale
+export async function logout() {
+  const refreshToken = tokenStorage.getRefresh();
+  try {
+    if (refreshToken) await authApi.post("/logout", { refreshToken });
+  } finally {
+    tokenStorage.clear();
+  }
+}
+
 export async function register(email: string, password: string) {
   await authApi.post("/register", { email, password });
 }

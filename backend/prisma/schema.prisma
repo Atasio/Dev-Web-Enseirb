@@ -13,6 +13,7 @@ model User {
   passwordHash String 
   createdAt DateTime @default(now())
   favorites Favorite[]
+  refreshTokens RefreshToken[]
 }
 
 model Favorite {
@@ -25,6 +26,16 @@ model Favorite {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id])
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique // SHA-256 du refresh token (jamais stocké en clair)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum FilmType {

@@ -51,3 +51,8 @@ export type User = Prisma.UserModel
  * 
  */
 export type Favorite = Prisma.FavoriteModel
+/**
+ * Model RefreshToken
+ * 
+ */
+export type RefreshToken = Prisma.RefreshTokenModel
