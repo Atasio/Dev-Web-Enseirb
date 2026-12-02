@@ -1,15 +1,33 @@
 <script setup lang="ts">
+import { onMounted, watch } from "vue";
 import { RouterLink, RouterView, useRouter } from "vue-router";
 import SearchBar from "./components/SearchBar.vue";
 import { logout } from "./services/auth.service";
 import { isLoggedIn } from "./services/token";
+import { useFavoritesStore } from "./stores/favorites.store";
 
 const router = useRouter();
+const favoritesStore = useFavoritesStore();
 
+// Déconnecte l'utilisateur et redirige vers la connexion
 async function handleLogout() {
   await logout();
   await router.push({ name: "login" });
 }
+
+watch(isLoggedIn, (loggedIn) => {
+  favoritesStore.reset();
+
+  if (loggedIn) {
+    void favoritesStore.fetchFavorites().catch(() => undefined);
+  }
+});
+
+onMounted(() => {
+  if (isLoggedIn.value) {
+    void favoritesStore.fetchFavorites().catch(() => undefined);
+  }
+});
 </script>
 
 <template>
@@ -42,7 +60,12 @@ async function handleLogout() {
           >
             Déconnexion
           </button>
-          <RouterLink v-else class="transition hover:text-white" to="/login">
+
+          <RouterLink
+            v-else
+            class="transition hover:text-white"
+            to="/login"
+          >
             Connexion
           </RouterLink>
         </nav>
