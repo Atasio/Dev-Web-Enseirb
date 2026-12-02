@@ -13,6 +13,8 @@
     "test:favorites": "node --import tsx --test tests/favorites.test.ts",
     "prisma:generate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js generate",
     "prisma:migrate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js migrate dev",
+    "db:seed": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js db seed",
+    "db:reset": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js migrate reset --force && npm run db:seed",
     "postinstall": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js generate"
   },
   "dependencies": {
