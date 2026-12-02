@@ -1,33 +1,15 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import path from "node:path";
-import { after, before, test } from "node:test";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import jwt from "jsonwebtoken";
+import { afterAll, beforeAll, test } from "vitest";
+import { app } from "../src/app.js";
+import { PrismaClient } from "../src/generated/prisma/client.js";
+import { prisma } from "../src/lib/db.js";
+import { favoritesService } from "../src/services/favorites.service.js";
 
-const databasePath = path.resolve("prisma/favorites-test.db");
-const databaseUrl = `file:${databasePath.replaceAll("\\", "/")}`;
-
-if (existsSync(databasePath)) {
-  unlinkSync(databasePath);
-}
-
-writeFileSync(databasePath, "");
-
-for (const migration of [
-  "prisma/migrations/20261125085520_cool/migration.sql",
-  "prisma/migrations/20261202120000_media_favorites/migration.sql",
-]) {
-  execFileSync("sqlite3", [databasePath], {
-    input: readFileSync(migration, "utf8"),
-  });
-}
-
-process.env.DATABASE_URL = databaseUrl;
-process.env.AUTH_SECRET = "favorites-test-secret";
-process.env.TMDB_API_KEY = "favorites-test-token";
+// La base de test et les variables d'environnement sont préparées par tests/setup.ts
+const databaseUrl = process.env.DATABASE_URL!;
 
 const originalFetch = globalThis.fetch;
 
@@ -67,17 +49,12 @@ globalThis.fetch = async (input) => {
   });
 };
 
-const { app } = await import("../src/app.js");
-const { prisma } = await import("../src/lib/db.js");
-const { favoritesService } = await import("../src/services/favorites.service.js");
-const { PrismaClient } = await import("../src/generated/prisma/client.js");
-
 const httpServer = createServer(app);
 let baseUrl = "";
 let firstUserId = 0;
 let secondUserId = 0;
 
-before(async () => {
+beforeAll(async () => {
   const [firstUser, secondUser] = await Promise.all([
     prisma.user.create({
       data: { email: "first@example.org", passwordHash: "test" },
@@ -99,16 +76,12 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${address.port}`;
 });
 
-after(async () => {
+afterAll(async () => {
   globalThis.fetch = originalFetch;
   await new Promise<void>((resolve, reject) => {
     httpServer.close((error) => error ? reject(error) : resolve());
   });
   await prisma.$disconnect();
-
-  if (existsSync(databasePath)) {
-    unlinkSync(databasePath);
-  }
 });
 
 test("ajoute un film partagé sans dupliquer le média", async () => {

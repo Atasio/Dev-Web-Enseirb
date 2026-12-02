@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:favorites": "node --import tsx --test tests/favorites.test.ts",
+    "test:favorites": "vitest run tests/favorites.test.ts",
     "prisma:generate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js generate",
     "prisma:migrate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js migrate dev",
     "db:seed": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js db seed",
