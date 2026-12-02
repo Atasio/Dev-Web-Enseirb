@@ -1,17 +1,12 @@
 import { Router } from "express";
 import { authController } from "../controllers/auth.controller.js";
+import ValidationMiddleware from "../middlewares/ValdiationMiddleware.js";
+import { authSchema } from "../schemas/auth.schema.js";
 
 const router = Router();
 
-router.post("/register", async (req, res) => {
-    authController.registerController(req, res)
-});
-
-router.post("/login", async (req, res) => {
-    authController.loginController(req, res)
-});
-
-router.post("/refresh", async (req, res) => {
-});
+router.post("/register", ValidationMiddleware.validateBody(authSchema.registerSchema), authController.registerController);
+router.post("/login", ValidationMiddleware.validateBody(authSchema.loginSchema), authController.loginController);
+router.post("/refresh", ValidationMiddleware.validateBody(authSchema.refreshTokenSchema), authController.refreshTokenController);
 
 export default router;

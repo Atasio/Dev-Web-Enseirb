@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { tokenStorage } from "../services/token";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -11,6 +12,15 @@ const router = createRouter({
     { path: "/favorites", name: "favorites", component: () => import("../pages/FavoritesPage.vue") },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
+});
+
+const publicRoutes = ["login", "register"];
+
+// Toutes les pages sauf login/register nécessitent une session
+router.beforeEach((to) => {
+  if (!publicRoutes.includes(to.name as string) && !tokenStorage.hasSession()) {
+    return { name: "login", query: { redirect: to.fullPath } };
+  }
 });
 
 export default router;
