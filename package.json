@@ -18,9 +18,10 @@
     "node": ">=20.19.0"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
     "bcrypt": "^6.0.0",
-    "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "vite": "^6.2.7"
   }
 }
