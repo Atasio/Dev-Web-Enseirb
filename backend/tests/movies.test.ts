@@ -2,6 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
+import { cache } from "../src/utils/cache.js";
 
 let server: Server;
 let baseUrl: string;
@@ -42,6 +43,8 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  // Le cache TMDB garderait la réponse d'un test précédent pour la même recherche
+  cache.clear();
     tmdbCalls = [];
     tmdbResponder = () => json({ status_message: "non simulé" }, 500);
 });
