@@ -63,14 +63,14 @@ async function login(email: string, password: string) {
   });
 
   if (!user) {
-    throw new HttpError(404, "USER_NOT_FOUND", "Utilisateur introuvable.");
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
   // Compare the provided password with the stored hash
   const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
 
   if (!isPasswordValid) {
-    throw new HttpError(401, "INVALID_PASSWORD", "Mot de passe incorrect.");
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
   // Generate the access token and the refresh token

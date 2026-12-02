@@ -75,12 +75,7 @@ paths:
                   refreshToken: { type: string }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401":
-          description: Mot de passe incorrect (`INVALID_PASSWORD`)
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "404":
-          description: Utilisateur introuvable (`USER_NOT_FOUND`)
+          description: Email inconnu ou mot de passe incorrect (`INVALID_CREDENTIALS`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
