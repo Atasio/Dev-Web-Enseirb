@@ -14,6 +14,7 @@ tags:
   - name: Système
   - name: Auth
   - name: Films
+  - name: Favoris
 paths:
   /health:
     get:
@@ -165,6 +166,100 @@ paths:
             application/json:
               schema: { type: object }
         "500": { $ref: "#/components/responses/ServerError" }
+  /movies/{type}/{id}:
+    get:
+      tags: [ Films ]
+      summary: Détails d'un film ou d'une série (TMDB)
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema: { type: string, enum: [ movie, tv ] }
+        - name: id
+          in: path
+          required: true
+          description: Identifiant TMDB
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Fiche détaillée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaDetails" }
+        "400":
+          description: Paramètres invalides
+          content:
+            application/json:
+              schema: { type: object }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /me/favorites:
+    get:
+      tags: [ Favoris ]
+      summary: Liste des favoris de l'utilisateur connecté
+      security: [ { bearerAuth: [ ] } ]
+      responses:
+        "200":
+          description: Favoris, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ results ]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/MediaSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [ Favoris ]
+      summary: Ajoute un film ou une série aux favoris
+      security: [ { bearerAuth: [ ] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FavoriteBody" }
+      responses:
+        "201":
+          description: Favori ajouté
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ favorite ]
+                properties:
+                  favorite: { $ref: "#/components/schemas/MediaSummary" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Déjà dans les favoris (`FAVORITE_ALREADY_EXISTS`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /me/favorites/{type}/{tmdbId}:
+    delete:
+      tags: [ Favoris ]
+      summary: Retire un film ou une série des favoris
+      security: [ { bearerAuth: [ ] } ]
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema: { type: string, enum: [ movie, tv ] }
+        - name: tmdbId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204": { description: Favori supprimé }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Ce favori n'existe pas (`FAVORITE_NOT_FOUND`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 components:
   securitySchemes:
     bearerAuth:
@@ -191,6 +286,40 @@ components:
         id: { type: integer }
         email: { type: string, format: email }
         createdAt: { type: string, format: date-time }
+    FavoriteBody:
+      type: object
+      required: [ tmdbId, type ]
+      properties:
+        tmdbId: { type: integer, minimum: 1 }
+        type: { type: string, enum: [ movie, tv ] }
+    MediaSummary:
+      type: object
+      required: [ id, type, title, poster_path, overview, vote_average, release_date ]
+      properties:
+        id: { type: integer, description: Identifiant TMDB }
+        type: { type: string, enum: [ movie, tv ] }
+        title: { type: string }
+        poster_path: { type: [ string, "null" ] }
+        overview: { type: string }
+        vote_average: { type: number }
+        release_date: { type: string }
+    MediaDetails:
+      allOf:
+        - $ref: "#/components/schemas/MediaSummary"
+        - type: object
+          properties:
+            backdrop_path: { type: [ string, "null" ] }
+            genres:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+            runtime: { type: [ integer, "null" ], description: Durée en minutes (épisode
+              pour une série) }
+            number_of_seasons: { type: [ integer, "null" ] }
+            number_of_episodes: { type: [ integer, "null" ] }
     Error:
       type: object
       required: [error]
@@ -217,6 +346,11 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     ServerError:
       description: Erreur serveur (`INTERNAL_SERVER_ERROR`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Token absent ou invalide (`UNAUTHORIZED`) ou expiré (`TOKEN_EXPIRED`)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
