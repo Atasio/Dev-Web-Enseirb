@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { getErrorMessage, register } from "../services/auth.service";
+import { getErrorMessage } from "../services/auth.service";
+import { useAuthStore } from "../stores/auth.store";
 
 const router = useRouter();
+const auth = useAuthStore();
 
 const email = ref("");
 const password = ref("");
@@ -19,7 +21,7 @@ async function submit() {
   }
   loading.value = true;
   try {
-    await register(email.value, password.value);
+    await auth.register(email.value, password.value);
     await router.push({ name: "login" });
   } catch (err) {
     error.value = getErrorMessage(err);

@@ -8,6 +8,13 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+<<<<<<< Updated upstream
+=======
+    "test:favorites": "node --import tsx --test tests/favorites.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "db:seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
+    "db:reset": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js migrate reset --force",
+>>>>>>> Stashed changes
     "prisma:generate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js generate",
     "prisma:migrate": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js migrate dev",
     "postinstall": "node --env-file-if-exists=.env ../node_modules/prisma/build/index.js generate"

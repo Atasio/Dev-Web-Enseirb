@@ -16,8 +16,8 @@ async function loginController(req: Request, res: Response) {
 
 async function refreshTokenController(req: Request, res: Response) {
     const { refreshToken } = req.body;
-    const newAccessToken = await authService.refreshToken(refreshToken);
-    res.status(200).json({ accessToken: newAccessToken });
+    const tokens = await authService.refreshToken(refreshToken);
+    res.status(200).json(tokens);
 }
 
 async function logoutController(req: Request, res: Response) {

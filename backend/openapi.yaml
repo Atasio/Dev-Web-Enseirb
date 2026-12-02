@@ -75,19 +75,15 @@ paths:
                   refreshToken: { type: string }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401":
-          description: Mot de passe incorrect (`INVALID_PASSWORD`)
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "404":
-          description: Utilisateur introuvable (`USER_NOT_FOUND`)
+          description: Email inconnu ou mot de passe incorrect, sans distinction (`INVALID_CREDENTIALS`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
   /auth/refresh:
     post:
       tags: [Auth]
-      summary: Régénère l'access token à partir du refresh token
+      summary: Régénère l'access token (avec rotation du refresh token)
+      description: L'ancien refresh token est consommé et remplacé ; le rejouer renvoie 401.
       requestBody:
         required: true
         content:
@@ -95,14 +91,15 @@ paths:
             schema: { $ref: "#/components/schemas/RefreshBody" }
       responses:
         "200":
-          description: Nouvel access token
+          description: Nouveaux tokens
           content:
             application/json:
               schema:
                 type: object
-                required: [accessToken]
+                required: [accessToken, refreshToken]
                 properties:
                   accessToken: { type: string }
+                  refreshToken: { type: string }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401":
           description: Refresh token invalide, expiré ou révoqué (`INVALID_REFRESH_TOKEN`)
