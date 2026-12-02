@@ -44,3 +44,36 @@ export const tmdbSearchResponseSchema = z.object({
   total_pages: z.number().int().nonnegative(),
   total_results: z.number().int().nonnegative()
 });
+
+// Schéma de validation des paramètres des détails
+export const movieDetailsParamsSchema = z.object({
+  type: z.enum(["movie", "tv"]),
+  id: z.coerce.number().int().positive()
+});
+
+// Schéma des détails communs aux films et aux séries
+const baseMediaDetailsSchema = baseMovieSchema.extend({
+  backdrop_path: z.string().nullable(),
+  genres: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string()
+    })
+  )
+});
+
+// Schéma de validation des détails d'un film TMDB
+export const tmdbMovieDetailsSchema = baseMediaDetailsSchema.extend({
+  title: z.string(),
+  release_date: z.string(),
+  runtime: z.number().nullable()
+});
+
+// Schéma de validation des détails d'une série TMDB
+export const tmdbTvDetailsSchema = baseMediaDetailsSchema.extend({
+  name: z.string(),
+  first_air_date: z.string(),
+  episode_run_time: z.array(z.number()),
+  number_of_seasons: z.number(),
+  number_of_episodes: z.number()
+});
