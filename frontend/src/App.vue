@@ -36,9 +36,11 @@ onMounted(() => {
       class="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 px-5 py-4 sm:px-8 lg:px-16"
     >
       <RouterLink
-        class="text-2xl font-extrabold tracking-tight text-[#e50914]"
+        class="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#e50914]"
         to="/"
       >
+        <!-- alt vide : le texte "SeenFlix" à côté suffit pour les lecteurs d'écran -->
+        <img src="/logo.png" alt="" class="h-9 w-9 rounded-lg" />
         SeenFlix
       </RouterLink>
 
