@@ -23,7 +23,7 @@ export async function getMovies() {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch movies: ${response.statusText}`);
+    throw new Error(`Failed to fetch movies: ${response.status} ${response.statusText}`);
   }
 
   return response.json();
@@ -51,7 +51,7 @@ export async function searchMovies(query: string) {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to search movies: ${response.statusText}`);
+    throw new Error(`Failed to search movies: ${response.status} ${response.statusText}`);
   }
 
   const rawData = await response.json();

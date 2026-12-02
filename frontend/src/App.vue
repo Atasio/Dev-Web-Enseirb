@@ -52,7 +52,6 @@ onMounted(() => {
           <RouterLink class="transition hover:text-white" to="/favorites">
             Favoris
           </RouterLink>
-
           <button
             v-if="isLoggedIn"
             class="cursor-pointer transition hover:text-white"

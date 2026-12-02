@@ -10,9 +10,9 @@ export const api = axios.create({
   timeout: 10000,
 });
 
-// Les routes d'auth sont montées sur /auth (hors /api)
+// Instance dédiée aux routes d'auth (/api/auth), sans intercepteurs de refresh
 export const authApi = axios.create({
-  baseURL: new URL("/auth", API_URL).toString(),
+  baseURL: `${API_URL}/auth`,
   timeout: 10000,
 });
 
