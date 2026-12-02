@@ -27,6 +27,16 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+// Crée un refresh token et enregistre son hash en base
+async function issueRefreshToken(userId: number) {
+  const refreshToken = generateRefreshToken(userId);
+  const { exp } = jwt.decode(refreshToken) as { exp: number };
+  await prisma.refreshToken.create({
+    data: { userId, tokenHash: hashToken(refreshToken), expiresAt: new Date(exp * 1000) },
+  });
+  return refreshToken;
+}
+
 // Ne jamais exposer passwordHash
 function toPublicUser(user: { id: number; email: string; createdAt: Date }) {
   return { id: user.id, email: user.email, createdAt: user.createdAt };
@@ -56,63 +66,50 @@ async function register(email: string, password: string) {
   return toPublicUser(newUser);
 }
 
+// Hash factice : on compare toujours un mot de passe, même si l'email est inconnu (temps de réponse homogène)
+const DUMMY_HASH = bcrypt.hashSync("dummy-password", saltRounds);
+
 async function login(email: string, password: string) {
-  // Find the user by email
   const user = await prisma.user.findUnique({
     where: { email },
   });
 
-  if (!user) {
-    throw new HttpError(404, "USER_NOT_FOUND", "Utilisateur introuvable.");
+  // Même réponse (401) pour un email inconnu et un mauvais mot de passe : on ne révèle pas quels emails existent
+  const isPasswordValid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !isPasswordValid) {
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
-  // Compare the provided password with the stored hash
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-
-  if (!isPasswordValid) {
-    throw new HttpError(401, "INVALID_PASSWORD", "Mot de passe incorrect.");
-  }
-
-  // Generate the access token and the refresh token
   const accessToken = generateAccessToken(user.id);
-  const refreshToken = generateRefreshToken(user.id);
-
-  const { exp } = jwt.decode(refreshToken) as { exp: number };
-  await prisma.refreshToken.create({
-    data: { userId: user.id, tokenHash: hashToken(refreshToken), expiresAt: new Date(exp * 1000) },
-  });
+  const refreshToken = await issueRefreshToken(user.id);
 
   return { user: toPublicUser(user), accessToken, refreshToken };
 }
 
+// Rotation : l'ancien refresh token est consommé (supprimé) et remplacé par un nouveau
 async function refreshToken(refreshToken: string) {
-  // Verify the signature and the expiration of the refresh token
+  const invalid = () => new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
+
   let payload: TokenPayload;
   try {
     payload = jwt.verify(refreshToken, process.env.AUTH_REFRESH_SECRET!) as TokenPayload;
   } catch {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
+    throw invalid();
   }
 
-  // Le refresh token doit exister en base (sinon il a été révoqué par un logout)
-  const stored = await prisma.refreshToken.findUnique({
-    where: { tokenHash: hashToken(refreshToken) },
+  // Suppression atomique : un refresh token ne peut servir qu'une fois (rejeu ou token révoqué -> 401)
+  const { count } = await prisma.refreshToken.deleteMany({
+    where: { tokenHash: hashToken(refreshToken), expiresAt: { gt: new Date() } },
   });
-  if (!stored || stored.expiresAt < new Date()) {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
-  }
+  if (count === 0) throw invalid();
 
-  // Find the user linked to the refresh token
-  const user = await prisma.user.findUnique({
-    where: { id: payload.id },
-  });
+  const user = await prisma.user.findUnique({ where: { id: payload.id } });
+  if (!user) throw invalid();
 
-  if (!user) {
-    throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
-  }
-
-  // Generate a new access token
-  return generateAccessToken(user.id);
+  return {
+    accessToken: generateAccessToken(user.id),
+    refreshToken: await issueRefreshToken(user.id),
+  };
 }
 
 // Révoque le refresh token (idempotent)

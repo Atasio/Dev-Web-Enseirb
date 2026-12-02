@@ -11,6 +11,18 @@ export interface MediaItem {
   overview: string;
 }
 
+export interface MediaDetails extends MediaItem {
+  backdrop_path: string | null;
+  genres: {
+    id: number;
+    name: string;
+  }[];
+  release_date: string;
+  runtime: number | null;
+  number_of_seasons: number | null;
+  number_of_episodes: number | null;
+}
+
 interface TmdbMovie {
   id: number;
   title: string;
@@ -46,6 +58,13 @@ export async function searchMovies(query: string): Promise<MoviesResponse> {
       q: query,
     },
   });
+
+  return response.data;
+}
+
+// Récupère les détails d'un film ou d'une série depuis le backend
+export async function getMovieDetails(type: MediaType, id: number): Promise<MediaDetails> {
+  const response = await api.get<MediaDetails>(`/movies/${type}/${id}`);
 
   return response.data;
 }
