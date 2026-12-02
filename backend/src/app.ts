@@ -22,7 +22,7 @@ app.get("/api/health", (_request, response) => {
 
 // Enregistrer les routes
 app.use("/api/movies", moviesRoutes);
-app.use("/auth", authRoutes);
+app.use("/api/auth", authRoutes);
 
 // Gérer les routes inexistantes
 app.use((_req, res) => {
