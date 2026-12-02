@@ -1,50 +1,23 @@
 import axios from "axios";
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import router from "../router";
-import { tokenStorage } from "./token";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+import { useAuthStore } from "../stores/auth.store";
 
 export const api = axios.create({
-  baseURL: API_URL,
-  timeout: 10000,
-});
-
-// Instance dédiée aux routes d'auth (/api/auth), sans intercepteurs de refresh
-export const authApi = axios.create({
-  baseURL: `${API_URL}/auth`,
+  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:3000/api",
   timeout: 10000,
 });
 
 // Ajoute l'access token à chaque requête
 api.interceptors.request.use((config) => {
-  const token = tokenStorage.getAccess();
+  const token = useAuthStore().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Une seule régénération à la fois, partagée entre les requêtes simultanées
-let refreshPromise: Promise<string> | null = null;
-
-function refreshAccessToken(): Promise<string> {
-  refreshPromise ??= authApi
-    .post<{ accessToken: string; refreshToken: string }>("/refresh", {
-      refreshToken: tokenStorage.getRefresh(),
-    })
-    .then((res) => {
-      // Rotation : le backend renvoie aussi un nouveau refresh token, l'ancien est mort
-      tokenStorage.setTokens(res.data.accessToken, res.data.refreshToken);
-      return res.data.accessToken;
-    })
-    .finally(() => {
-      refreshPromise = null;
-    });
-  return refreshPromise;
-}
-
-function logout() {
-  tokenStorage.clear();
-  router.push({ name: "login" });
+async function logout() {
+  useAuthStore().clear();
+  await router.push({ name: "login" });
 }
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -54,23 +27,25 @@ api.interceptors.response.use(
   async (error: AxiosError<{ error?: { code?: string } }>) => {
     const original = error.config as RetriableConfig | undefined;
     const code = error.response?.data?.error?.code;
+    const auth = useAuthStore();
 
     if (error.response?.status !== 401 || !original) return Promise.reject(error);
 
     // Access token expiré : on le regénère puis on rejoue la requête une fois
-    if (code === "TOKEN_EXPIRED" && !original._retry && tokenStorage.getRefresh()) {
+    if (code === "TOKEN_EXPIRED" && !original._retry && auth.isLoggedIn) {
       original._retry = true;
       try {
-        const token = await refreshAccessToken();
+        const token = await auth.refresh();
         original.headers.Authorization = `Bearer ${token}`;
         return api(original);
       } catch {
-        logout();
+        await logout();
         return Promise.reject(error);
       }
     }
 
-    logout();
+    // Les 401 sur routes publiques n'arrivent pas sans token ; si on en avait un, la session est invalide
+    if (auth.isLoggedIn) await logout();
     return Promise.reject(error);
   },
 );

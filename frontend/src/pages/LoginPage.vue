@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { getErrorMessage, login } from "../services/auth.service";
+import { getErrorMessage } from "../services/auth.service";
+import { useAuthStore } from "../stores/auth.store";
 
 const router = useRouter();
+const auth = useAuthStore();
 const route = useRoute();
 
 const email = ref("");
@@ -15,7 +17,7 @@ async function submit() {
   error.value = "";
   loading.value = true;
   try {
-    await login(email.value, password.value);
+    await auth.login(email.value, password.value);
     const redirect = route.query.redirect;
     await router.push(typeof redirect === "string" && redirect.startsWith("/") ? redirect : "/");
   } catch (err) {

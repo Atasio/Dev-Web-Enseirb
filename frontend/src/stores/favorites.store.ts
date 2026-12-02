@@ -5,7 +5,7 @@ import {
   removeFavorite,
 } from "../services/favorites.service";
 import type { MediaItem, MediaType } from "../services/movies.service";
-import { tokenStorage } from "../services/token";
+import { useAuthStore } from "./auth.store";
 
 // Crée la clé unique d’une œuvre
 function getMediaKey(type: MediaType, id: number) {
@@ -19,7 +19,7 @@ export const useFavoritesStore = defineStore("favorites", {
     loaded: false,
     error: "",
     pendingKeys: [] as string[],
-    sessionKey: tokenStorage.getRefresh(),
+    sessionKey: useAuthStore().userId as number | null,
   }),
 
   getters: {
@@ -32,7 +32,7 @@ export const useFavoritesStore = defineStore("favorites", {
   actions: {
     // Réinitialise les favoris au changement de session
     syncSession() {
-      const currentSession = tokenStorage.getRefresh();
+      const currentSession = useAuthStore().userId;
 
       if (this.sessionKey !== currentSession) {
         this.reset();
@@ -43,7 +43,7 @@ export const useFavoritesStore = defineStore("favorites", {
     async fetchFavorites(force = false) {
       this.syncSession();
 
-      if (!tokenStorage.hasSession() || this.loading || (this.loaded && !force)) {
+      if (!useAuthStore().isLoggedIn || this.loading || (this.loaded && !force)) {
         return;
       }
 
@@ -116,7 +116,7 @@ export const useFavoritesStore = defineStore("favorites", {
       this.loaded = false;
       this.error = "";
       this.pendingKeys = [];
-      this.sessionKey = tokenStorage.getRefresh();
+      this.sessionKey = useAuthStore().userId;
     },
   },
 });
