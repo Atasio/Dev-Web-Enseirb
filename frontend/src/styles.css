@@ -15,13 +15,12 @@ a { color: inherit; text-decoration: none; }
 .page { width: min(760px, 100%); margin: 3rem auto; }
 .eyebrow { margin: 0 0 1rem; color: #e50914; font-size: .8rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 .page h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); }
-
 .lead, .page p:last-child { max-width: 620px; margin: 1.5rem 0 0; color: #aaaab4; font-size: 1.12rem; line-height: 1.7; }
-
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
 .button { padding: .85rem 1.15rem; border-radius: .5rem; font-weight: 700; }
 .primary { background: #e50914; }
 .secondary { background: #24242d; }
+footer { padding: 1.5rem; color: #6f6f79; text-align: center; border-top: 1px solid #25252e; }
 
 .auth-form { display: grid; gap: 1.1rem; margin-top: 2rem; max-width: 420px; }
 .auth-form label { display: grid; gap: .45rem; color: #b9b9c2; font-size: .9rem; font-weight: 600; }
@@ -33,3 +32,6 @@ a { color: inherit; text-decoration: none; }
 .form-error { margin: 0; color: #ff6b73; font-size: .9rem; }
 .form-hint { color: #6f6f79; font-size: .9rem; }
 .form-hint a { color: #f5f5f7; text-decoration: underline; }
+
+.nav-button { padding: 0; color: inherit; font: inherit; background: none; border: 0; cursor: pointer; }
+.nav-button:hover { color: #fff; }

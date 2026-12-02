@@ -34,6 +34,18 @@ npm run build    # compile les deux applications
 npm run start    # lance le backend compilé
 ```
 
+Base de données (depuis `backend/`) :
+
+```bash
+npm run db:seed    # crée le compte de démonstration
+npm run db:reset   # ⚠️ vide la base, rejoue les migrations puis le seed
+```
+
+### Compte de démonstration
+
+- email : `demo@seenflix.dev`
+- mot de passe : `demo1234`
+
 Chaque workspace possède également ses propres scripts `dev`, `build` et `typecheck`.
 
 ## Architecture

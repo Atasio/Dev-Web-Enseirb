@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, afterEach, before, mock, test } from "node:test";
+import { afterAll, afterEach, beforeAll, test, vi } from "vitest";
 
 import {
   CACHE_MAX_ENTRIES,
@@ -58,17 +58,17 @@ function createMovieDetailsResponse() {
   };
 }
 
-before(() => {
+beforeAll(() => {
   process.env.TMDB_API_KEY = "test-token";
 });
 
 afterEach(() => {
   cache.clear();
   globalThis.fetch = originalFetch;
-  mock.restoreAll();
+  vi.restoreAllMocks();
 });
 
-after(() => {
+afterAll(() => {
   if (originalToken === undefined) {
     delete process.env.TMDB_API_KEY;
   } else {
@@ -100,7 +100,7 @@ test("évince l'entrée la moins récemment utilisée", () => {
 
 test("met en cache le catalogue avec un MISS puis un HIT", async () => {
   let fetchCount = 0;
-  const infoLog = mock.method(logger, "info", () => undefined);
+  const infoLog = vi.spyOn(logger, "info").mockImplementation(() => undefined);
 
   globalThis.fetch = async () => {
     fetchCount += 1;
@@ -112,7 +112,7 @@ test("met en cache le catalogue avec un MISS puis un HIT", async () => {
 
   assert.equal(fetchCount, 1);
   assert.deepEqual(
-    infoLog.mock.calls.map((call) => call.arguments[0]),
+    infoLog.mock.calls.map((call) => call[0]),
     [
       { event: "cache", cacheStatus: "MISS", cacheKey: "popular" },
       { event: "cache", cacheStatus: "HIT", cacheKey: "popular" },
@@ -154,7 +154,7 @@ test("met en cache les détails utilisés par les favoris", async () => {
 
 test("ne met pas les erreurs HTTP en cache", async () => {
   let fetchCount = 0;
-  const warnLog = mock.method(logger, "warn", () => undefined);
+  const warnLog = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
 
   globalThis.fetch = async () => {
     fetchCount += 1;
@@ -166,13 +166,13 @@ test("ne met pas les erreurs HTTP en cache", async () => {
 
   assert.equal(fetchCount, 2);
   assert.equal(cache.has("popular"), false);
-  assert.equal(warnLog.mock.callCount(), 2);
-  assert.equal(warnLog.mock.calls[0]?.arguments[0].status, 503);
+  assert.equal(warnLog.mock.calls.length, 2);
+  assert.equal((warnLog.mock.calls[0]?.[0] as { status?: number }).status, 503);
 });
 
 test("ne met pas les réponses invalides en cache", async () => {
   let fetchCount = 0;
-  const errorLog = mock.method(logger, "error", () => undefined);
+  const errorLog = vi.spyOn(logger, "error").mockImplementation(() => undefined);
 
   globalThis.fetch = async () => {
     fetchCount += 1;
@@ -184,6 +184,6 @@ test("ne met pas les réponses invalides en cache", async () => {
 
   assert.equal(fetchCount, 2);
   assert.equal(cache.has("search:invalid"), false);
-  assert.equal(errorLog.mock.callCount(), 2);
-  assert.equal(errorLog.mock.calls[0]?.arguments[0].operation, "search");
+  assert.equal(errorLog.mock.calls.length, 2);
+  assert.equal((errorLog.mock.calls[0]?.[0] as { operation?: string }).operation, "search");
 });

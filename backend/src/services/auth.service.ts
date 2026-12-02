@@ -27,6 +27,16 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+// Crée un refresh token et enregistre son hash en base
+async function issueRefreshToken(userId: number) {
+  const refreshToken = generateRefreshToken(userId);
+  const { exp } = jwt.decode(refreshToken) as { exp: number };
+  await prisma.refreshToken.create({
+    data: { userId, tokenHash: hashToken(refreshToken), expiresAt: new Date(exp * 1000) },
+  });
+  return refreshToken;
+}
+
 // Ne jamais exposer passwordHash
 function toPublicUser(user: { id: number; email: string; createdAt: Date }) {
   return { id: user.id, email: user.email, createdAt: user.createdAt };
@@ -63,24 +73,19 @@ async function login(email: string, password: string) {
   });
 
   if (!user) {
-    throw new HttpError(404, "USER_NOT_FOUND", "Utilisateur introuvable.");
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
   // Compare the provided password with the stored hash
   const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
 
   if (!isPasswordValid) {
-    throw new HttpError(401, "INVALID_PASSWORD", "Mot de passe incorrect.");
+    throw new HttpError(401, "INVALID_CREDENTIALS", "Email ou mot de passe incorrect.");
   }
 
   // Generate the access token and the refresh token
   const accessToken = generateAccessToken(user.id);
-  const refreshToken = generateRefreshToken(user.id);
-
-  const { exp } = jwt.decode(refreshToken) as { exp: number };
-  await prisma.refreshToken.create({
-    data: { userId: user.id, tokenHash: hashToken(refreshToken), expiresAt: new Date(exp * 1000) },
-  });
+  const refreshToken = await issueRefreshToken(user.id);
 
   return { user: toPublicUser(user), accessToken, refreshToken };
 }
@@ -94,11 +99,14 @@ async function refreshToken(refreshToken: string) {
     throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
   }
 
-  // Le refresh token doit exister en base (sinon il a été révoqué par un logout)
-  const stored = await prisma.refreshToken.findUnique({
-    where: { tokenHash: hashToken(refreshToken) },
+  // Rotation : on supprime l'ancien token. S'il n'existait plus (déjà utilisé,
+  // révoqué par un logout ou expiré), rien n'est supprimé et on refuse.
+  // Supprimer et vérifier en une seule requête évite que deux appels simultanés
+  // avec le même token réussissent tous les deux.
+  const { count } = await prisma.refreshToken.deleteMany({
+    where: { tokenHash: hashToken(refreshToken), expiresAt: { gt: new Date() } },
   });
-  if (!stored || stored.expiresAt < new Date()) {
+  if (count === 0) {
     throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
   }
 
@@ -111,8 +119,11 @@ async function refreshToken(refreshToken: string) {
     throw new HttpError(401, "INVALID_REFRESH_TOKEN", "Refresh token invalide.");
   }
 
-  // Generate a new access token
-  return generateAccessToken(user.id);
+  // Nouvelle paire de tokens
+  return {
+    accessToken: generateAccessToken(user.id),
+    refreshToken: await issueRefreshToken(user.id),
+  };
 }
 
 // Révoque le refresh token (idempotent)
