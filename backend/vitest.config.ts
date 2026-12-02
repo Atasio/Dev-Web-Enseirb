@@ -12,8 +12,15 @@ export default defineConfig({
         coverage: {
             provider: "v8",
             include: ["src/**/*.ts"],
-            exclude: ["src/generated/**", "src/server.ts"],
+            // generated : code Prisma ; server.ts : démarrage ; interfaces : types seuls, rien à exécuter
+            exclude: ["src/generated/**", "src/server.ts", "src/interfaces/**"],
             reporter: ["text", "html"],
+            // La consigne demande au moins 50 % : test:coverage échoue en dessous
+            thresholds: {
+                lines: 50,
+                statements: 50,
+                functions: 50,
+            },
         },
     },
 });
