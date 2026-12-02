@@ -8,6 +8,158 @@ import { logger } from "../utils/logger.js";
 
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+const MAX_CAST_MEMBERS = 12;
+const MAX_RECOMMENDATIONS = 12;
+const MAX_TRAILERS = 3;
+
+type MediaType = "movie" | "tv";
+
+interface MediaPerson {
+  id: number;
+  name: string;
+}
+
+interface MediaDetailsResponse {
+  id: number;
+  type: MediaType;
+  title: string;
+  original_title: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  vote_average: number;
+  vote_count: number;
+  genres: { id: number; name: string }[];
+  release_date: string;
+  runtime: number | null;
+  number_of_seasons: number | null;
+  number_of_episodes: number | null;
+  status: string;
+  original_language: string;
+  creators: MediaPerson[];
+  cast: (MediaPerson & { character: string; profile_path: string | null })[];
+  trailers: {
+    id: string;
+    name: string;
+    key: string;
+    official: boolean;
+    language: string | null;
+  }[];
+  recommendations: {
+    id: number;
+    type: MediaType;
+    title: string;
+    poster_path: string | null;
+    vote_average: number;
+    overview: string;
+  }[];
+  production_countries: { code: string; name: string }[];
+  production_companies: {
+    id: number;
+    name: string;
+    logo_path: string | null;
+    origin_country: string;
+  }[];
+  budget: number | null;
+  revenue: number | null;
+  networks: {
+    id: number;
+    name: string;
+    logo_path: string | null;
+    origin_country: string;
+  }[];
+  seasons: {
+    id: number;
+    name: string;
+    season_number: number;
+    episode_count: number;
+    air_date: string;
+    overview: string;
+    poster_path: string | null;
+  }[];
+}
+
+// Limite et uniformise le casting principal
+function formatCast(cast: {
+  id: number;
+  name: string;
+  character?: string | null;
+  profile_path?: string | null;
+}[]) {
+  return cast.slice(0, MAX_CAST_MEMBERS).map((person) => ({
+    id: person.id,
+    name: person.name,
+    character: person.character ?? "",
+    profile_path: person.profile_path ?? null,
+  }));
+}
+
+// Calcule la priorité linguistique d'une bande-annonce
+function getTrailerPriority(language: string | null | undefined, originalLanguage: string) {
+  if (language === "fr") {
+    return 0;
+  }
+
+  if (language === originalLanguage) {
+    return 1;
+  }
+
+  return language ? 3 : 2;
+}
+
+// Sélectionne les meilleures bandes-annonces YouTube
+function formatTrailers(videos: {
+  id: string;
+  name: string;
+  key: string;
+  site: string;
+  type: string;
+  official?: boolean;
+  iso_639_1?: string | null;
+}[], originalLanguage: string) {
+  const trailers = videos.filter(
+    (video) => video.site === "YouTube" && video.type === "Trailer" && video.key,
+  );
+  const officialTrailers = trailers.filter((video) => video.official);
+  const selectedTrailers = officialTrailers.length > 0 ? officialTrailers : trailers;
+
+  return selectedTrailers
+    .sort(
+      (first, second) =>
+        getTrailerPriority(first.iso_639_1, originalLanguage)
+        - getTrailerPriority(second.iso_639_1, originalLanguage),
+    )
+    .slice(0, MAX_TRAILERS)
+    .map((video) => ({
+      id: video.id,
+      name: video.name,
+      key: video.key,
+      official: video.official ?? false,
+      language: video.iso_639_1 ?? null,
+    }));
+}
+
+// Limite et uniformise les recommandations
+function formatRecommendations(recommendations: {
+  id: number;
+  title?: string;
+  name?: string;
+  poster_path?: string | null;
+  vote_average?: number;
+  overview?: string;
+}[], type: MediaType) {
+  return recommendations
+    .map((recommendation) => ({
+      id: recommendation.id,
+      type,
+      title: recommendation.title ?? recommendation.name ?? "",
+      poster_path: recommendation.poster_path ?? null,
+      vote_average: recommendation.vote_average ?? 0,
+      overview: recommendation.overview ?? "",
+    }))
+    .filter((recommendation) => recommendation.title)
+    .slice(0, MAX_RECOMMENDATIONS);
+}
 
 // Récupération des films populaires
 export async function getMovies() {
@@ -165,22 +317,9 @@ export async function searchMovies(query: string) {
 }
 
 // Récupération, validation et uniformisation des détails d'un film ou d'une série
-export async function getMovieDetails(type: "movie" | "tv", id: number) {
+export async function getMovieDetails(type: MediaType, id: number): Promise<MediaDetailsResponse> {
   const cacheKey = `details:${type}:${id}`;
-  const cachedMovie = getCachedValue<{
-    id: number;
-    type: "movie" | "tv";
-    title: string;
-    overview: string;
-    poster_path: string | null;
-    backdrop_path: string | null;
-    vote_average: number;
-    genres: { id: number; name: string }[];
-    release_date: string;
-    runtime: number | null;
-    number_of_seasons: number | null;
-    number_of_episodes: number | null;
-  }>(cacheKey);
+  const cachedMovie = getCachedValue<MediaDetailsResponse>(cacheKey);
 
   if (cachedMovie !== undefined) {
     logger.info({ event: "cache", cacheStatus: "HIT", cacheKey }, "Cache HIT");
@@ -198,6 +337,7 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
   const url = new URL(`${TMDB_BASE_URL}/${type}/${id}`);
 
   url.searchParams.set("language", "fr-FR");
+  url.searchParams.set("append_to_response", "credits,videos,recommendations");
 
   let response: Response;
 
@@ -245,20 +385,50 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
     }
 
     const data = validation.data;
+    const originalLanguage = data.original_language ?? "";
+    const creators = (data.credits?.crew ?? [])
+      .filter((person) => person.job === "Director")
+      .filter(
+        (person, index, people) =>
+          people.findIndex((candidate) => candidate.id === person.id) === index,
+      )
+      .map((person) => ({ id: person.id, name: person.name }));
 
-    const movie = {
+    const movie: MediaDetailsResponse = {
       id: data.id,
       type: type,
       title: data.title,
+      original_title: data.original_title ?? data.title,
       overview: data.overview,
       poster_path: data.poster_path,
       backdrop_path: data.backdrop_path,
       vote_average: data.vote_average,
+      vote_count: data.vote_count ?? 0,
       genres: data.genres,
       release_date: data.release_date,
       runtime: data.runtime,
       number_of_seasons: null,
-      number_of_episodes: null
+      number_of_episodes: null,
+      status: data.status ?? "",
+      original_language: originalLanguage,
+      creators,
+      cast: formatCast(data.credits?.cast ?? []),
+      trailers: formatTrailers(data.videos?.results ?? [], originalLanguage),
+      recommendations: formatRecommendations(data.recommendations?.results ?? [], type),
+      production_countries: (data.production_countries ?? []).map((country) => ({
+        code: country.iso_3166_1,
+        name: country.name,
+      })),
+      production_companies: (data.production_companies ?? []).map((company) => ({
+        id: company.id,
+        name: company.name,
+        logo_path: company.logo_path ?? null,
+        origin_country: company.origin_country ?? "",
+      })),
+      budget: data.budget && data.budget > 0 ? data.budget : null,
+      revenue: data.revenue && data.revenue > 0 ? data.revenue : null,
+      networks: [],
+      seasons: [],
     };
 
     setCachedValue(cacheKey, movie);
@@ -277,20 +447,59 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
   }
 
   const data = validation.data;
+  const originalLanguage = data.original_language ?? "";
 
-  const movie = {
+  const movie: MediaDetailsResponse = {
     id: data.id,
     type: type,
     title: data.name,
+    original_title: data.original_name ?? data.name,
     overview: data.overview,
     poster_path: data.poster_path,
     backdrop_path: data.backdrop_path,
     vote_average: data.vote_average,
+    vote_count: data.vote_count ?? 0,
     genres: data.genres,
     release_date: data.first_air_date,
-    runtime: data.episode_run_time[0] ?? null,
-    number_of_seasons: data.number_of_seasons,
-    number_of_episodes: data.number_of_episodes
+    runtime: data.episode_run_time?.[0] ?? null,
+    number_of_seasons: data.number_of_seasons ?? null,
+    number_of_episodes: data.number_of_episodes ?? null,
+    status: data.status ?? "",
+    original_language: originalLanguage,
+    creators: (data.created_by ?? []).map((person) => ({
+      id: person.id,
+      name: person.name,
+    })),
+    cast: formatCast(data.credits?.cast ?? []),
+    trailers: formatTrailers(data.videos?.results ?? [], originalLanguage),
+    recommendations: formatRecommendations(data.recommendations?.results ?? [], type),
+    production_countries: (data.production_countries ?? []).map((country) => ({
+      code: country.iso_3166_1,
+      name: country.name,
+    })),
+    production_companies: (data.production_companies ?? []).map((company) => ({
+      id: company.id,
+      name: company.name,
+      logo_path: company.logo_path ?? null,
+      origin_country: company.origin_country ?? "",
+    })),
+    budget: null,
+    revenue: null,
+    networks: (data.networks ?? []).map((network) => ({
+      id: network.id,
+      name: network.name,
+      logo_path: network.logo_path ?? null,
+      origin_country: network.origin_country ?? "",
+    })),
+    seasons: (data.seasons ?? []).map((season) => ({
+      id: season.id,
+      name: season.name,
+      season_number: season.season_number,
+      episode_count: season.episode_count,
+      air_date: season.air_date ?? "",
+      overview: season.overview ?? "",
+      poster_path: season.poster_path ?? null,
+    })),
   };
 
   setCachedValue(cacheKey, movie);

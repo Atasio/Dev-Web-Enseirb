@@ -182,10 +182,25 @@ paths:
           schema: { type: integer, minimum: 1 }
       responses:
         "200":
-          description: Fiche détaillée
+          description: Fiche détaillée enrichie avec casting, vidéos et recommandations
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MediaDetails" }
+              example:
+                id: 157336
+                type: movie
+                title: Interstellar
+                original_title: Interstellar
+                poster_path: /poster.jpg
+                overview: Un voyage spatial
+                vote_average: 8.5
+                vote_count: 38000
+                release_date: 2014-11-05
+                creators: [ { id: 1, name: Christopher Nolan } ]
+                cast: [ { id: 2, name: Matthew McConaughey, character: Cooper,
+                          profile_path: /profile.jpg } ]
+                trailers: [ { id: trailer-1, name: Bande-annonce officielle,
+                              key: youtube-key, official: true, language: fr } ]
         "400":
           description: Paramètres invalides
           content:
@@ -303,11 +318,68 @@ components:
         overview: { type: string }
         vote_average: { type: number }
         release_date: { type: string }
+    MediaPerson:
+      type: object
+      required: [ id, name ]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    CastMember:
+      allOf:
+        - $ref: "#/components/schemas/MediaPerson"
+        - type: object
+          required: [ character, profile_path ]
+          properties:
+            character: { type: string }
+            profile_path: { type: [ string, "null" ] }
+    MediaTrailer:
+      type: object
+      required: [ id, name, key, official, language ]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        key: { type: string, description: Identifiant de la vidéo YouTube }
+        official: { type: boolean }
+        language: { type: [ string, "null" ] }
+    MediaRecommendation:
+      type: object
+      required: [ id, type, title, poster_path, vote_average, overview ]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [ movie, tv ] }
+        title: { type: string }
+        poster_path: { type: [ string, "null" ] }
+        vote_average: { type: number }
+        overview: { type: string }
+    ProductionCompany:
+      type: object
+      required: [ id, name, logo_path, origin_country ]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        logo_path: { type: [ string, "null" ] }
+        origin_country: { type: string }
+    MediaSeason:
+      type: object
+      required: [ id, name, season_number, episode_count, air_date, overview, poster_path ]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        season_number: { type: integer }
+        episode_count: { type: integer }
+        air_date: { type: string }
+        overview: { type: string }
+        poster_path: { type: [ string, "null" ] }
     MediaDetails:
       allOf:
         - $ref: "#/components/schemas/MediaSummary"
         - type: object
+          required: [ original_title, backdrop_path, genres, runtime, number_of_seasons,
+                      number_of_episodes, status, original_language, vote_count, creators,
+                      cast, trailers, recommendations, production_countries,
+                      production_companies, budget, revenue, networks, seasons ]
           properties:
+            original_title: { type: string }
             backdrop_path: { type: [ string, "null" ] }
             genres:
               type: array
@@ -320,6 +392,43 @@ components:
               pour une série) }
             number_of_seasons: { type: [ integer, "null" ] }
             number_of_episodes: { type: [ integer, "null" ] }
+            status: { type: string }
+            original_language: { type: string }
+            vote_count: { type: integer }
+            creators:
+              type: array
+              items: { $ref: "#/components/schemas/MediaPerson" }
+            cast:
+              type: array
+              maxItems: 12
+              items: { $ref: "#/components/schemas/CastMember" }
+            trailers:
+              type: array
+              maxItems: 3
+              items: { $ref: "#/components/schemas/MediaTrailer" }
+            recommendations:
+              type: array
+              maxItems: 12
+              items: { $ref: "#/components/schemas/MediaRecommendation" }
+            production_countries:
+              type: array
+              items:
+                type: object
+                required: [ code, name ]
+                properties:
+                  code: { type: string }
+                  name: { type: string }
+            production_companies:
+              type: array
+              items: { $ref: "#/components/schemas/ProductionCompany" }
+            budget: { type: [ number, "null" ] }
+            revenue: { type: [ number, "null" ] }
+            networks:
+              type: array
+              items: { $ref: "#/components/schemas/ProductionCompany" }
+            seasons:
+              type: array
+              items: { $ref: "#/components/schemas/MediaSeason" }
     Error:
       type: object
       required: [error]
