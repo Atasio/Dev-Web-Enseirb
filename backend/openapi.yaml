@@ -1,13 +1,23 @@
 openapi: 3.1.0
 info:
   title: SeenFlix API
-  version: 0.1.0
-  description: Contrat initial de l'API SeenFlix.
+  version: 0.2.0
+  description: |
+    API REST de SeenFlix. Toutes les routes sont préfixées par `/api`.
+
+    **Authentification** : access token JWT court (`Authorization: Bearer <accessToken>`)
+    et refresh token JWT long, stocké côté serveur (hashé) et révocable via `/auth/logout`.
+    Un access token expiré renvoie `401` avec le code `TOKEN_EXPIRED` : appeler alors `/auth/refresh`.
 servers:
   - url: http://localhost:3000/api
+tags:
+  - name: Système
+  - name: Auth
+  - name: Films
 paths:
   /health:
     get:
+      tags: [Système]
       summary: Vérifie que l'API fonctionne
       responses:
         "200":
@@ -18,9 +28,199 @@ paths:
                 type: object
                 required: [status, service]
                 properties:
-                  status:
-                    type: string
-                    const: ok
-                  service:
-                    type: string
-                    const: seenflix-api
+                  status: { type: string, const: ok }
+                  service: { type: string, const: seenflix-api }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Inscription d'un nouvel utilisateur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+            example: { email: alice@example.org, password: Passw0rd! }
+      responses:
+        "201":
+          description: Utilisateur créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicUser" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409":
+          description: Adresse e-mail déjà utilisée (`EMAIL_ALREADY_USED`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Connexion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, accessToken, refreshToken]
+                properties:
+                  user: { $ref: "#/components/schemas/PublicUser" }
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401":
+          description: Mot de passe incorrect (`INVALID_PASSWORD`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Utilisateur introuvable (`USER_NOT_FOUND`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Régénère l'access token à partir du refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshBody" }
+      responses:
+        "200":
+          description: Nouvel access token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken]
+                properties:
+                  accessToken: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401":
+          description: Refresh token invalide, expiré ou révoqué (`INVALID_REFRESH_TOKEN`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Déconnexion (révoque le refresh token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshBody" }
+      responses:
+        "204": { description: Refresh token révoqué (idempotent) }
+        "400": { $ref: "#/components/responses/ValidationError" }
+  /movies:
+    get:
+      tags: [Films]
+      summary: Films populaires (TMDB)
+      responses:
+        "200":
+          description: Réponse TMDB `movie/popular`
+          content:
+            application/json:
+              schema: { type: object }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /movies/search:
+    get:
+      tags: [Films]
+      summary: Recherche de films et séries
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Résultats de recherche
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page: { type: integer }
+                  total_pages: { type: integer }
+                  total_results: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        type: { type: string, enum: [movie, tv] }
+                        poster_path: { type: [string, "null"] }
+                        vote_average: { type: number }
+                        overview: { type: string }
+        "400":
+          description: Paramètres invalides
+          content:
+            application/json:
+              schema: { type: object }
+        "500": { $ref: "#/components/responses/ServerError" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token. Requis par les routes protégées (middleware `requireAuth`) ; expiré → 401 `TOKEN_EXPIRED`.
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+    RefreshBody:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 1 }
+    PublicUser:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [VALIDATION_ERROR] }
+            message: { type: string }
+            details:
+              type: array
+              description: Présent pour `VALIDATION_ERROR`
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+  responses:
+    ValidationError:
+      description: Données invalides (`VALIDATION_ERROR`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ServerError:
+      description: Erreur serveur (`INTERNAL_SERVER_ERROR`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
