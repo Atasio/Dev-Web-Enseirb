@@ -21,8 +21,5 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "zod": "^4.6.7"
-  },
-  "overrides": {
-    "vite": "^6.2.7"
   }
 }
