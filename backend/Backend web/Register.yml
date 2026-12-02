@@ -10,7 +10,7 @@ http:
     type: json
     data: |-
       {
-        "email": "ab.ab@gmail.com",
+        "email": "a.ab@gmail.com",
         "password" : "123456"
       }
   auth: inherit
@@ -21,4 +21,3 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
-​

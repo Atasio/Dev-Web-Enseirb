@@ -10,4 +10,8 @@ const loginSchema = z.object({
   password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères.")
 });
 
-export const authSchema = { registerSchema, loginSchema };
+const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1, "Le refresh token est requis.")
+});
+
+export const authSchema = { registerSchema, loginSchema, refreshTokenSchema };

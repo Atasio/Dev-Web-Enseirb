@@ -1,52 +1,29 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { authService } from "../services/auth.service.js";
-import { z } from "zod";
-import { authSchema } from "../schemas/auth.schema.js";
 
-
+// Le body est déjà validé par ValidationMiddleware ; les erreurs sont gérées par errorMiddleware (Express 5 relaie les rejets async)
 async function registerController(req: Request, res: Response) {
-    try {
-        const { email, password } = authSchema.registerSchema.parse(req.body);
-
-        const newUser = await authService.register(email, password);
-        res.status(201).json(newUser);
-    }
-    catch (error: any) {
-        switch (error) {
-            case "User already exists":
-                res.status(409).json({ error: error.message });
-                break;
-            case z.ZodError:
-                res.status(400).json({ error: error.errors });
-                break;
-            default:
-                res.status(500).json({ error: "Internal server error" });
-        }
-    }
+    const { email, password } = req.body;
+    const newUser = await authService.register(email, password);
+    res.status(201).json(newUser);
 }
 
 async function loginController(req: Request, res: Response) {
-    try {
-        const { email, password } = authSchema.registerSchema.parse(req.body);
-        const user = await authService.login(email, password);
-        console.log("User logged in:", user);
-        res.status(200).json(user);
-    }
-    catch (error: any) {
-        switch (error) {
-            case "User not found":
-                res.status(404).json({ error: error.message });
-                break;
-            case "Invalid password":
-                res.status(401).json({ error: error.message });
-                break;
-            case z.ZodError:
-                res.status(400).json({ error: error.errors });
-                break;
-            default:
-                res.status(500).json({ error: "Internal server error" });
-        }
-    }
+    const { email, password } = req.body;
+    const user = await authService.login(email, password);
+    res.status(200).json(user);
 }
 
-export const authController = { registerController, loginController };
+async function refreshTokenController(req: Request, res: Response) {
+    const { refreshToken } = req.body;
+    const newAccessToken = await authService.refreshToken(refreshToken);
+    res.status(200).json({ accessToken: newAccessToken });
+}
+
+async function logoutController(req: Request, res: Response) {
+    const { refreshToken } = req.body;
+    await authService.logout(refreshToken);
+    res.status(204).send();
+}
+
+export const authController = { registerController, loginController, refreshTokenController, logoutController };
