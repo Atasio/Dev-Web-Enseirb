@@ -4,6 +4,7 @@ import {
   tmdbTvDetailsSchema
 } from "../schemas/movies.schema.js";
 import { getCachedValue, setCachedValue } from "../utils/cache.js";
+import { logger } from "../utils/logger.js";
 
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -14,25 +15,42 @@ export async function getMovies() {
   const cachedMovies = getCachedValue<Awaited<ReturnType<Response["json"]>>>(cacheKey);
 
   if (cachedMovies !== undefined) {
-    console.log(`[cache] HIT ${cacheKey}`);
+    logger.info({ event: "cache", cacheStatus: "HIT", cacheKey }, "Cache HIT");
     return cachedMovies;
   }
 
-  console.log(`[cache] MISS ${cacheKey}`);
+  logger.info({ event: "cache", cacheStatus: "MISS", cacheKey }, "Cache MISS");
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
+    logger.error({ event: "tmdb_config", operation: "popular" }, "TMDB API key is missing");
     throw new Error("La variable d'environnement TMDB_API_KEY est manquante.");
   }
 
-  const response = await fetch(`${TMDB_BASE_URL}/movie/popular?language=fr-FR`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      accept: "application/json",
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${TMDB_BASE_URL}/movie/popular?language=fr-FR`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error, event: "tmdb_request", operation: "popular" }, "TMDB request failed");
+    throw error;
+  }
 
   if (!response.ok) {
+    logger.warn(
+      {
+        event: "tmdb_response",
+        operation: "popular",
+        status: response.status,
+        statusText: response.statusText,
+      },
+      "TMDB returned an error",
+    );
     throw new Error(`Failed to fetch movies: ${response.status} ${response.statusText}`);
   }
 
@@ -40,6 +58,8 @@ export async function getMovies() {
 
   if (movies !== null && typeof movies === "object") {
     setCachedValue(cacheKey, movies);
+  } else {
+    logger.error({ event: "tmdb_validation", operation: "popular" }, "TMDB response is invalid");
   }
 
   return movies;
@@ -64,14 +84,15 @@ export async function searchMovies(query: string) {
   }>(cacheKey);
 
   if (cachedMovies !== undefined) {
-    console.log(`[cache] HIT ${cacheKey}`);
+    logger.info({ event: "cache", cacheStatus: "HIT", cacheKey }, "Cache HIT");
     return cachedMovies;
   }
 
-  console.log(`[cache] MISS ${cacheKey}`);
+  logger.info({ event: "cache", cacheStatus: "MISS", cacheKey }, "Cache MISS");
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
+    logger.error({ event: "tmdb_config", operation: "search" }, "TMDB API key is missing");
     throw new Error("La variable d'environnement TMDB_API_KEY est manquante.");
   }
 
@@ -80,14 +101,30 @@ export async function searchMovies(query: string) {
   url.searchParams.set("query", query);
   url.searchParams.set("language", "fr-FR");
 
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      accept: "application/json",
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error, event: "tmdb_request", operation: "search" }, "TMDB request failed");
+    throw error;
+  }
 
   if (!response.ok) {
+    logger.warn(
+      {
+        event: "tmdb_response",
+        operation: "search",
+        status: response.status,
+        statusText: response.statusText,
+      },
+      "TMDB returned an error",
+    );
     throw new Error(`Failed to search movies: ${response.status} ${response.statusText}`);
   }
 
@@ -96,6 +133,7 @@ export async function searchMovies(query: string) {
   const validation = tmdbSearchResponseSchema.safeParse(rawData);
 
   if (!validation.success) {
+    logger.error({ event: "tmdb_validation", operation: "search" }, "TMDB response is invalid");
     throw new Error("La réponse de TMDB est invalide.");
   }
 
@@ -145,14 +183,15 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
   }>(cacheKey);
 
   if (cachedMovie !== undefined) {
-    console.log(`[cache] HIT ${cacheKey}`);
+    logger.info({ event: "cache", cacheStatus: "HIT", cacheKey }, "Cache HIT");
     return cachedMovie;
   }
 
-  console.log(`[cache] MISS ${cacheKey}`);
+  logger.info({ event: "cache", cacheStatus: "MISS", cacheKey }, "Cache MISS");
   const token = process.env.TMDB_API_KEY;
 
   if (!token) {
+    logger.error({ event: "tmdb_config", operation: "details", mediaType: type, tmdbId: id }, "TMDB API key is missing");
     throw new Error("La variable d'environnement TMDB_API_KEY est manquante.");
   }
 
@@ -160,14 +199,35 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
 
   url.searchParams.set("language", "fr-FR");
 
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      accept: "application/json",
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+    });
+  } catch (error) {
+    logger.error(
+      { err: error, event: "tmdb_request", operation: "details", mediaType: type, tmdbId: id },
+      "TMDB request failed",
+    );
+    throw error;
+  }
 
   if (!response.ok) {
+    logger.warn(
+      {
+        event: "tmdb_response",
+        operation: "details",
+        mediaType: type,
+        tmdbId: id,
+        status: response.status,
+        statusText: response.statusText,
+      },
+      "TMDB returned an error",
+    );
     throw new Error(`Failed to fetch movie details: ${response.statusText}`);
   }
 
@@ -177,6 +237,10 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
     const validation = tmdbMovieDetailsSchema.safeParse(rawData);
 
     if (!validation.success) {
+      logger.error(
+        { event: "tmdb_validation", operation: "details", mediaType: type, tmdbId: id },
+        "TMDB response is invalid",
+      );
       throw new Error("La réponse de TMDB est invalide.");
     }
 
@@ -205,6 +269,10 @@ export async function getMovieDetails(type: "movie" | "tv", id: number) {
   const validation = tmdbTvDetailsSchema.safeParse(rawData);
 
   if (!validation.success) {
+    logger.error(
+      { event: "tmdb_validation", operation: "details", mediaType: type, tmdbId: id },
+      "TMDB response is invalid",
+    );
     throw new Error("La réponse de TMDB est invalide.");
   }
 

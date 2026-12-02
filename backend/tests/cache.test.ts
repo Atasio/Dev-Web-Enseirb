@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, afterEach, before, test } from "node:test";
+import { after, afterEach, before, mock, test } from "node:test";
 
 import {
   CACHE_MAX_ENTRIES,
@@ -11,9 +11,9 @@ import {
   getMovies,
   searchMovies,
 } from "../src/services/movies.service.js";
+import { logger } from "../src/utils/logger.js";
 
 const originalFetch = globalThis.fetch;
-const originalConsoleLog = console.log;
 const originalToken = process.env.TMDB_API_KEY;
 
 // Crée une réponse JSON simulée
@@ -65,7 +65,7 @@ before(() => {
 afterEach(() => {
   cache.clear();
   globalThis.fetch = originalFetch;
-  console.log = originalConsoleLog;
+  mock.restoreAll();
 });
 
 after(() => {
@@ -100,9 +100,8 @@ test("évince l'entrée la moins récemment utilisée", () => {
 
 test("met en cache le catalogue avec un MISS puis un HIT", async () => {
   let fetchCount = 0;
-  const logs: string[] = [];
+  const infoLog = mock.method(logger, "info", () => undefined);
 
-  console.log = (message?: unknown) => logs.push(String(message));
   globalThis.fetch = async () => {
     fetchCount += 1;
     return createJsonResponse({ results: [{ id: 1, title: "Film" }] });
@@ -112,7 +111,13 @@ test("met en cache le catalogue avec un MISS puis un HIT", async () => {
   await getMovies();
 
   assert.equal(fetchCount, 1);
-  assert.deepEqual(logs, ["[cache] MISS popular", "[cache] HIT popular"]);
+  assert.deepEqual(
+    infoLog.mock.calls.map((call) => call.arguments[0]),
+    [
+      { event: "cache", cacheStatus: "MISS", cacheKey: "popular" },
+      { event: "cache", cacheStatus: "HIT", cacheKey: "popular" },
+    ],
+  );
 });
 
 test("normalise la clé de recherche", async () => {
@@ -149,6 +154,7 @@ test("met en cache les détails utilisés par les favoris", async () => {
 
 test("ne met pas les erreurs HTTP en cache", async () => {
   let fetchCount = 0;
+  const warnLog = mock.method(logger, "warn", () => undefined);
 
   globalThis.fetch = async () => {
     fetchCount += 1;
@@ -160,10 +166,13 @@ test("ne met pas les erreurs HTTP en cache", async () => {
 
   assert.equal(fetchCount, 2);
   assert.equal(cache.has("popular"), false);
+  assert.equal(warnLog.mock.callCount(), 2);
+  assert.equal(warnLog.mock.calls[0]?.arguments[0].status, 503);
 });
 
 test("ne met pas les réponses invalides en cache", async () => {
   let fetchCount = 0;
+  const errorLog = mock.method(logger, "error", () => undefined);
 
   globalThis.fetch = async () => {
     fetchCount += 1;
@@ -175,4 +184,6 @@ test("ne met pas les réponses invalides en cache", async () => {
 
   assert.equal(fetchCount, 2);
   assert.equal(cache.has("search:invalid"), false);
+  assert.equal(errorLog.mock.callCount(), 2);
+  assert.equal(errorLog.mock.calls[0]?.arguments[0].operation, "search");
 });
