@@ -28,9 +28,12 @@ let refreshPromise: Promise<string> | null = null;
 
 function refreshAccessToken(): Promise<string> {
   refreshPromise ??= authApi
-    .post<{ accessToken: string }>("/refresh", { refreshToken: tokenStorage.getRefresh() })
+    .post<{ accessToken: string; refreshToken: string }>("/refresh", {
+      refreshToken: tokenStorage.getRefresh(),
+    })
     .then((res) => {
-      tokenStorage.setTokens(res.data.accessToken);
+      // Rotation : le backend renvoie aussi un nouveau refresh token, l'ancien est mort
+      tokenStorage.setTokens(res.data.accessToken, res.data.refreshToken);
       return res.data.accessToken;
     })
     .finally(() => {
