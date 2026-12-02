@@ -27,4 +27,24 @@ async function register(email: string, password: string) {
   return newUser;
 }
 
-export const authService = { register };
+async function login(email: string, password: string) {
+  // Find the user by email
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Compare the provided password with the stored hash
+  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+
+  if (!isPasswordValid) {
+    throw new Error("Invalid password");
+  }
+
+  return user;
+}
+
+export const authService = { register, login };

@@ -8,6 +8,7 @@ router.post("/register", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
+    authController.loginController(req, res)
 });
 
 router.post("/refresh", async (req, res) => {
