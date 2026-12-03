@@ -7,6 +7,7 @@ export interface MediaItem {
   title: string;
   type: MediaType;
   poster_path: string | null;
+  backdrop_path?: string | null;
   vote_average: number;
   overview: string;
 }
@@ -81,6 +82,7 @@ interface TmdbMovie {
   id: number;
   title: string;
   poster_path: string | null;
+  backdrop_path: string | null;
   vote_average: number;
   overview: string;
 }

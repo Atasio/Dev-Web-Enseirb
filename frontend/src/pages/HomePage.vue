@@ -21,7 +21,7 @@ const displayedMovies = computed(() =>
 const sectionTitle = computed(() =>
   isSearching.value
     ? `Résultats pour « ${query.value} »`
-    : "Films populaires",
+    : "Populaires en ce moment",
 );
 
 onMounted(() => {
@@ -30,19 +30,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-7xl">
-    <header class="mb-8">
-      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-[#e50914]">
-        Bienvenue sur SeenFlix
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-        Films et séries à découvrir
+  <div class="w-full">
+    <header class="mb-6">
+      <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+        À découvrir
       </h1>
+      <p class="mt-1.5 text-sm text-zinc-400 sm:text-base">
+        Le meilleur du cinéma et des séries, au même endroit.
+      </p>
     </header>
 
     <section aria-live="polite">
-      <h2 class="mb-6 text-xl font-semibold text-white sm:text-2xl">
-        {{ sectionTitle }}
+      <h2 class="mb-5 flex items-center gap-3 text-lg font-bold text-white sm:text-xl">
+        <span class="h-6 w-1 rounded-full bg-[#e50914]" aria-hidden="true"></span>
+        <span>{{ sectionTitle }}</span>
       </h2>
 
       <p v-if="loading" class="py-16 text-center text-zinc-400">
@@ -64,7 +65,7 @@ onMounted(() => {
 
       <div
         v-else
-        class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+        class="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
       >
         <MovieCard
           v-for="movie in displayedMovies"

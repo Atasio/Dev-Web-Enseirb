@@ -13,6 +13,20 @@ const baseMovieSchema = z.object({
   overview: z.string()
 });
 
+// Schéma de validation des films populaires TMDB
+export const tmdbPopularMoviesResponseSchema = z.object({
+  page: z.number().int().positive(),
+  results: z.array(
+    baseMovieSchema.extend({
+      title: z.string(),
+      backdrop_path: z.string().nullable(),
+      vote_count: z.number().int().nonnegative().optional()
+    })
+  ),
+  total_pages: z.number().int().nonnegative(),
+  total_results: z.number().int().nonnegative()
+});
+
 // Schéma de validation d'un film TMDB
 const tmdbMovieSchema = baseMovieSchema.extend({
   media_type: z.literal("movie"),
