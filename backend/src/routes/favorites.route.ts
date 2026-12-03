@@ -11,6 +11,11 @@ router.post(
   ValidationMiddleware.validateBody(favoritesSchema.favoriteBodySchema),
   favoritesController.addFavoriteController,
 );
+router.patch(
+  "/:type/:tmdbId",
+  ValidationMiddleware.validateBody(favoritesSchema.favoriteUpdateSchema),
+  favoritesController.updateFavoriteController,
+);
 router.delete("/:type/:tmdbId", favoritesController.removeFavoriteController);
 
 export default router;
