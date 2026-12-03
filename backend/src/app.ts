@@ -4,6 +4,7 @@ import morgan from "morgan";
 import moviesRoutes from "./routes/movies.route.js";
 import authRoutes from "./routes/auth.route.js";
 import favoritesRoutes from "./routes/favorites.route.js";
+import { createDocsRouter } from "./lib/docs.js";
 import { requireAuth } from "./middlewares/AuthMiddleware.js";
 import { errorMiddleware } from "./middlewares/ErrorMiddleware.js";
 import { logger } from "./utils/logger.js";
@@ -38,6 +39,9 @@ app.get("/api/health", (_request, response) => {
 app.use("/api/movies", moviesRoutes);
 app.use("/api/me/favorites", requireAuth, favoritesRoutes);
 app.use("/api/auth", authRoutes);
+
+// Documentation OpenAPI (Swagger UI)
+app.use("/docs", createDocsRouter());
 
 // Gérer les routes inexistantes
 app.use((_req, res) => {
