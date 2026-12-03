@@ -62,6 +62,41 @@ const searchPage = (results: unknown[]) => ({
     total_results: results.length,
 });
 
+// Construit les détails communs simulés
+function mediaDetailsBase() {
+    return {
+        id: 157336,
+        poster_path: "/poster.jpg",
+        backdrop_path: "/backdrop.jpg",
+        vote_average: 8.5,
+        vote_count: 1200,
+        overview: "Une histoire",
+        original_language: "en",
+        status: "Released",
+        genres: [{ id: 18, name: "Drame" }],
+        production_countries: [{ iso_3166_1: "US", name: "États-Unis" }],
+        production_companies: [{ id: 1, name: "Studio", logo_path: null,
+            origin_country: "US" }],
+        credits: {
+            cast: [{ id: 1, name: "Actrice", character: "Pilote", profile_path:
+                    "/actor.jpg" }],
+            crew: [{ id: 2, name: "Réalisateur", job: "Director" }],
+        },
+        videos: {
+            results: [
+                { id: "en", name: "Original trailer", key: "english", site: "YouTube",
+                    type: "Trailer", official: true, iso_639_1: "en" },
+                { id: "fr", name: "Bande-annonce", key: "french", site: "YouTube",
+                    type: "Trailer", official: true, iso_639_1: "fr" },
+            ],
+        },
+        recommendations: {
+            results: [{ id: 3, title: "Film recommandé", poster_path: null,
+                vote_average: 7.2, overview: "Suggestion" }],
+        },
+    };
+}
+
 
 describe("GET /movies/search", () => {
     it("renvoie films et séries, sans les personnes", async () => {
@@ -119,4 +154,95 @@ describe("GET /movies/search", () => {
         expect(res.status).toBe(500);
     });
 
+});
+
+describe("GET /movies/:type/:id", () => {
+    it("uniformise les détails enrichis d'un film", async () => {
+        tmdbResponder = () => json({
+            ...mediaDetailsBase(),
+            title: "Interstellar",
+            original_title: "Interstellar",
+            release_date: "2014-11-05",
+            runtime: 169,
+            budget: 165000000,
+            revenue: 731000000,
+        });
+
+        const res = await get("/movies/movie/157336");
+
+        expect(res.status).toBe(200);
+        expect(tmdbCalls).toHaveLength(1);
+        expect(tmdbCalls[0]?.searchParams.get("append_to_response"))
+            .toBe("credits,videos,recommendations");
+        expect(res.body.creators).toEqual([{ id: 2, name: "Réalisateur" }]);
+        expect(res.body.cast[0]).toEqual({ id: 1, name: "Actrice", character: "Pilote",
+            profile_path: "/actor.jpg" });
+        expect(res.body.trailers[0].key).toBe("french");
+        expect(res.body.recommendations[0]).toMatchObject({ id: 3, type: "movie",
+            title: "Film recommandé" });
+        expect(res.body.budget).toBe(165000000);
+        expect(res.body.revenue).toBe(731000000);
+    });
+
+    it("uniformise une série, ses saisons et ses informations absentes", async () => {
+        tmdbResponder = () => json({
+            ...mediaDetailsBase(),
+            id: 1399,
+            name: "Le Trône de fer",
+            original_name: "Game of Thrones",
+            first_air_date: "2011-04-17",
+            episode_run_time: null,
+            number_of_seasons: 8,
+            number_of_episodes: 73,
+            created_by: [{ id: 4, name: "Créateur" }],
+            networks: [{ id: 5, name: "HBO", logo_path: "/hbo.png", origin_country: "US" }],
+            seasons: [{ id: 6, name: "Saison 1", season_number: 1, episode_count: 10,
+                air_date: null, overview: "", poster_path: null }],
+            videos: { results: [] },
+            recommendations: { results: [{ id: 7, name: "Autre série", poster_path: null,
+                vote_average: 0, overview: "" }] },
+        });
+
+        const res = await get("/movies/tv/1399");
+
+        expect(res.status).toBe(200);
+        expect(res.body.original_title).toBe("Game of Thrones");
+        expect(res.body.creators).toEqual([{ id: 4, name: "Créateur" }]);
+        expect(res.body.runtime).toBeNull();
+        expect(res.body.trailers).toEqual([]);
+        expect(res.body.networks[0].name).toBe("HBO");
+        expect(res.body.seasons[0]).toMatchObject({ name: "Saison 1", air_date: "",
+            poster_path: null });
+        expect(res.body.recommendations[0].type).toBe("tv");
+        expect(res.body.budget).toBeNull();
+    });
+
+    it("gère une œuvre à venir sans vote ni métadonnées secondaires", async () => {
+        tmdbResponder = () => json({
+            id: 10,
+            title: "Film à venir",
+            release_date: "2027-05-01",
+            runtime: null,
+            poster_path: null,
+            backdrop_path: null,
+            vote_average: 0,
+            vote_count: 0,
+            overview: "",
+            original_language: "fr",
+            status: "Post Production",
+            genres: [],
+            budget: 0,
+            revenue: 0,
+        });
+
+        const res = await get("/movies/movie/10");
+
+        expect(res.status).toBe(200);
+        expect(res.body.vote_count).toBe(0);
+        expect(res.body.budget).toBeNull();
+        expect(res.body.revenue).toBeNull();
+        expect(res.body.cast).toEqual([]);
+        expect(res.body.trailers).toEqual([]);
+        expect(res.body.recommendations).toEqual([]);
+    });
 });

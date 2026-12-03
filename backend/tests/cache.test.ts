@@ -149,6 +149,9 @@ test("met en cache les détails utilisés par les favoris", async () => {
 
   assert.equal(fetchCount, 1);
   assert.deepEqual(secondResult, firstResult);
+  assert.deepEqual(firstResult.cast, []);
+  assert.deepEqual(firstResult.trailers, []);
+  assert.deepEqual(firstResult.recommendations, []);
   assert.equal(cache.has("details:movie:157336"), true);
 });
 

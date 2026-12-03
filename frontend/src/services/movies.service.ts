@@ -11,7 +11,45 @@ export interface MediaItem {
   overview: string;
 }
 
+export interface MediaPerson {
+  id: number;
+  name: string;
+}
+
+export interface CastMember extends MediaPerson {
+  character: string;
+  profile_path: string | null;
+}
+
+export interface MediaTrailer {
+  id: string;
+  name: string;
+  key: string;
+  official: boolean;
+  language: string | null;
+}
+
+export interface ProductionCompany {
+  id: number;
+  name: string;
+  logo_path: string | null;
+  origin_country: string;
+}
+
+export type MediaNetwork = ProductionCompany;
+
+export interface MediaSeason {
+  id: number;
+  name: string;
+  season_number: number;
+  episode_count: number;
+  air_date: string;
+  overview: string;
+  poster_path: string | null;
+}
+
 export interface MediaDetails extends MediaItem {
+  original_title: string;
   backdrop_path: string | null;
   genres: {
     id: number;
@@ -21,6 +59,22 @@ export interface MediaDetails extends MediaItem {
   runtime: number | null;
   number_of_seasons: number | null;
   number_of_episodes: number | null;
+  status: string;
+  original_language: string;
+  vote_count: number;
+  creators: MediaPerson[];
+  cast: CastMember[];
+  trailers: MediaTrailer[];
+  recommendations: MediaItem[];
+  production_countries: {
+    code: string;
+    name: string;
+  }[];
+  production_companies: ProductionCompany[];
+  budget: number | null;
+  revenue: number | null;
+  networks: MediaNetwork[];
+  seasons: MediaSeason[];
 }
 
 interface TmdbMovie {
