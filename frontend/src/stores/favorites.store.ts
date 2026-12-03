@@ -3,7 +3,9 @@ import {
   addFavorite,
   getFavorites,
   removeFavorite,
+  updateFavorite,
 } from "../services/favorites.service";
+import type { FavoriteChanges, FavoriteItem } from "../services/favorites.service";
 import type { MediaItem, MediaType } from "../services/movies.service";
 import { useAuthStore } from "./auth.store";
 
@@ -14,7 +16,7 @@ function getMediaKey(type: MediaType, id: number) {
 
 export const useFavoritesStore = defineStore("favorites", {
   state: () => ({
-    favorites: [] as MediaItem[],
+    favorites: [] as FavoriteItem[],
     loading: false,
     loaded: false,
     error: "",
@@ -79,6 +81,31 @@ export const useFavoritesStore = defineStore("favorites", {
       } catch (error) {
         this.error = "Impossible d’ajouter cette œuvre aux favoris.";
         throw error;
+      } finally {
+        this.pendingKeys = this.pendingKeys.filter((item) => item !== key);
+      }
+    },
+
+    // Modifie la note et/ou le commentaire d’un favori
+    async update(media: MediaItem, changes: FavoriteChanges) {
+      this.syncSession();
+      const key = getMediaKey(media.type, media.id);
+
+      if (this.pendingKeys.includes(key) || !this.isFavorite(media.type, media.id)) {
+        return;
+      }
+
+      this.pendingKeys.push(key);
+
+      try {
+        const updated = await updateFavorite(media.type, media.id, changes);
+        const index = this.favorites.findIndex(
+          (favorite) => favorite.type === media.type && favorite.id === media.id,
+        );
+
+        if (index !== -1) {
+          this.favorites[index] = updated;
+        }
       } finally {
         this.pendingKeys = this.pendingKeys.filter((item) => item !== key);
       }

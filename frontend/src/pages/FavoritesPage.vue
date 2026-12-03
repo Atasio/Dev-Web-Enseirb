@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
+import FavoriteNotes from "../components/FavoriteNotes.vue";
 import MovieCard from "../components/MovieCard.vue";
 import { useFavoritesStore } from "../stores/favorites.store";
 
@@ -56,11 +57,14 @@ onMounted(() => {
       v-else
       class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
     >
-      <MovieCard
+      <div
         v-for="media in favoritesStore.favorites"
         :key="`${media.type}-${media.id}`"
-        :movie="media"
-      />
+        class="min-w-0"
+      >
+        <MovieCard :movie="media" />
+        <FavoriteNotes :favorite="media" />
+      </div>
     </div>
   </section>
 </template>
