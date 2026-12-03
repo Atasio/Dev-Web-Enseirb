@@ -1,4 +1,5 @@
 import {
+  tmdbPopularMoviesResponseSchema,
   tmdbSearchResponseSchema,
   tmdbMovieDetailsSchema,
   tmdbTvDetailsSchema
@@ -9,10 +10,12 @@ import { logger } from "../utils/logger.js";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const MAX_CAST_MEMBERS = 12;
+const MAX_POPULAR_MOVIES = 24;
 const MAX_RECOMMENDATIONS = 12;
 const MAX_TRAILERS = 3;
 
 type MediaType = "movie" | "tv";
+type PopularMoviesResponse = ReturnType<typeof tmdbPopularMoviesResponseSchema.parse>;
 
 interface MediaPerson {
   id: number;
@@ -161,10 +164,62 @@ function formatRecommendations(recommendations: {
     .slice(0, MAX_RECOMMENDATIONS);
 }
 
+// Récupère et valide une page de films populaires
+async function fetchPopularMoviesPage(token: string, page: number): Promise<PopularMoviesResponse> {
+  const url = new URL(`${TMDB_BASE_URL}/movie/popular`);
+
+  url.searchParams.set("language", "fr-FR");
+  url.searchParams.set("page", String(page));
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+    });
+  } catch (error) {
+    logger.error(
+      { err: error, event: "tmdb_request", operation: "popular", page },
+      "TMDB request failed",
+    );
+    throw error;
+  }
+
+  if (!response.ok) {
+    logger.warn(
+      {
+        event: "tmdb_response",
+        operation: "popular",
+        page,
+        status: response.status,
+        statusText: response.statusText,
+      },
+      "TMDB returned an error",
+    );
+    throw new Error(`Failed to fetch movies: ${response.status} ${response.statusText}`);
+  }
+
+  const rawData = await response.json();
+  const validation = tmdbPopularMoviesResponseSchema.safeParse(rawData);
+
+  if (!validation.success) {
+    logger.error(
+      { event: "tmdb_validation", operation: "popular", page },
+      "TMDB response is invalid",
+    );
+    throw new Error("La réponse de TMDB est invalide.");
+  }
+
+  return validation.data;
+}
+
 // Récupération des films populaires
 export async function getMovies() {
   const cacheKey = "popular";
-  const cachedMovies = getCachedValue<Awaited<ReturnType<Response["json"]>>>(cacheKey);
+  const cachedMovies = getCachedValue<PopularMoviesResponse>(cacheKey);
 
   if (cachedMovies !== undefined) {
     logger.info({ event: "cache", cacheStatus: "HIT", cacheKey }, "Cache HIT");
@@ -179,40 +234,50 @@ export async function getMovies() {
     throw new Error("La variable d'environnement TMDB_API_KEY est manquante.");
   }
 
-  let response: Response;
+  const [firstPageResult, secondPageResult] = await Promise.allSettled([
+    fetchPopularMoviesPage(token, 1),
+    fetchPopularMoviesPage(token, 2),
+  ]);
 
-  try {
-    response = await fetch(`${TMDB_BASE_URL}/movie/popular?language=fr-FR`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        accept: "application/json",
-      },
-    });
-  } catch (error) {
-    logger.error({ err: error, event: "tmdb_request", operation: "popular" }, "TMDB request failed");
-    throw error;
+  if (firstPageResult.status === "rejected") {
+    throw firstPageResult.reason;
   }
 
-  if (!response.ok) {
+  if (secondPageResult.status === "rejected") {
     logger.warn(
       {
-        event: "tmdb_response",
+        err: secondPageResult.reason,
+        event: "tmdb_partial_response",
         operation: "popular",
-        status: response.status,
-        statusText: response.statusText,
+        page: 2,
       },
-      "TMDB returned an error",
+      "TMDB second popular page is unavailable",
     );
-    throw new Error(`Failed to fetch movies: ${response.status} ${response.statusText}`);
+
+    return {
+      ...firstPageResult.value,
+      results: firstPageResult.value.results.slice(0, MAX_POPULAR_MOVIES),
+    };
   }
 
-  const movies = await response.json();
+  const movieIds = new Set<number>();
+  const results = [...firstPageResult.value.results, ...secondPageResult.value.results]
+    .filter((movie) => {
+      if (movieIds.has(movie.id)) {
+        return false;
+      }
 
-  if (movies !== null && typeof movies === "object") {
-    setCachedValue(cacheKey, movies);
-  } else {
-    logger.error({ event: "tmdb_validation", operation: "popular" }, "TMDB response is invalid");
-  }
+      movieIds.add(movie.id);
+      return true;
+    })
+    .slice(0, MAX_POPULAR_MOVIES);
+
+  const movies = {
+    ...firstPageResult.value,
+    results,
+  };
+
+  setCachedValue(cacheKey, movies);
 
   return movies;
 }

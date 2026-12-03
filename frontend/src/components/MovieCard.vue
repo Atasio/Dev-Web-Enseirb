@@ -10,10 +10,10 @@ defineProps<{
 
 <template>
   <article
-    class="group relative min-w-0 overflow-hidden rounded-lg bg-zinc-900 transition duration-200 hover:-translate-y-1"
+    class="group relative h-full min-w-0 overflow-hidden rounded-lg border border-zinc-800/80 bg-zinc-900 transition duration-300 hover:border-zinc-700 hover:shadow-xl hover:shadow-black/40"
   >
     <RouterLink
-      class="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914]"
+      class="flex h-full flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914]"
       :to="{
         name: 'movie-details',
         params: { type: movie.type, id: movie.id },
@@ -36,9 +36,9 @@ defineProps<{
         </div>
       </div>
 
-      <div class="space-y-2 p-3">
+      <div class="flex flex-1 flex-col gap-2 p-3">
         <div class="flex items-start justify-between gap-2">
-          <h3 class="line-clamp-2 font-semibold leading-tight text-white">
+          <h3 class="line-clamp-2 min-h-10 font-semibold leading-5 text-white">
             {{ movie.title }}
           </h3>
           <span class="shrink-0 rounded bg-[#e50914]/15 px-1.5 py-0.5 text-xs text-red-300">
@@ -46,12 +46,14 @@ defineProps<{
           </span>
         </div>
 
-        <p class="text-sm text-zinc-400">
-          ★ {{ movie.vote_average.toFixed(1) }}/10
+        <p v-if="movie.vote_average > 0" class="text-sm font-semibold text-zinc-200">
+          <span class="text-[#e50914]" aria-hidden="true">★</span>
+          {{ movie.vote_average.toFixed(1) }}/10
         </p>
+        <p v-else class="text-sm font-medium text-zinc-400">Pas encore noté</p>
 
-        <p v-if="movie.overview" class="line-clamp-3 text-sm leading-5 text-zinc-500">
-          {{ movie.overview }}
+        <p class="line-clamp-2 min-h-10 text-sm leading-5 text-zinc-400">
+          {{ movie.overview || "Description indisponible." }}
         </p>
       </div>
     </RouterLink>

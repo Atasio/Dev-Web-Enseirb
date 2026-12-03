@@ -43,6 +43,24 @@ function createSearchResponse() {
   };
 }
 
+// Crée une page de films populaires valide
+function createPopularResponse(page: number, ids: number[]) {
+  return {
+    page,
+    results: ids.map((id) => ({
+      id,
+      title: `Film ${id}`,
+      poster_path: `/poster-${id}.jpg`,
+      backdrop_path: `/backdrop-${id}.jpg`,
+      vote_average: 7,
+      vote_count: 100,
+      overview: `Synopsis ${id}`,
+    })),
+    total_pages: 2,
+    total_results: 40,
+  };
+}
+
 // Crée une réponse de détails valide
 function createMovieDetailsResponse() {
   return {
@@ -100,23 +118,67 @@ test("évince l'entrée la moins récemment utilisée", () => {
 
 test("met en cache le catalogue avec un MISS puis un HIT", async () => {
   let fetchCount = 0;
+  const requestedPages: string[] = [];
   const infoLog = vi.spyOn(logger, "info").mockImplementation(() => undefined);
 
-  globalThis.fetch = async () => {
+  globalThis.fetch = async (input) => {
     fetchCount += 1;
-    return createJsonResponse({ results: [{ id: 1, title: "Film" }] });
+    const page = new URL(input.toString()).searchParams.get("page") ?? "1";
+    requestedPages.push(page);
+
+    return createJsonResponse(
+      page === "1"
+        ? createPopularResponse(1, Array.from({ length: 20 }, (_, index) => index + 1))
+        : createPopularResponse(2, Array.from({ length: 20 }, (_, index) => index + 18)),
+    );
   };
 
-  await getMovies();
-  await getMovies();
+  const firstResult = await getMovies();
+  const secondResult = await getMovies();
 
-  assert.equal(fetchCount, 1);
+  assert.equal(fetchCount, 2);
+  assert.deepEqual(requestedPages.sort(), ["1", "2"]);
+  assert.equal(firstResult.results.length, 24);
+  assert.deepEqual(
+    firstResult.results.map((movie) => movie.id),
+    Array.from({ length: 24 }, (_, index) => index + 1),
+  );
+  assert.deepEqual(secondResult, firstResult);
+  assert.equal(cache.has("popular"), true);
   assert.deepEqual(
     infoLog.mock.calls.map((call) => call[0]),
     [
       { event: "cache", cacheStatus: "MISS", cacheKey: "popular" },
       { event: "cache", cacheStatus: "HIT", cacheKey: "popular" },
     ],
+  );
+});
+
+test("conserve la première page sans mettre la réponse partielle en cache", async () => {
+  let fetchCount = 0;
+  const warnLog = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+
+  globalThis.fetch = async (input) => {
+    fetchCount += 1;
+    const page = new URL(input.toString()).searchParams.get("page");
+
+    return page === "1"
+      ? createJsonResponse(createPopularResponse(1, Array.from({ length: 20 }, (_, index) => index + 1)))
+      : createJsonResponse({ error: "TMDB indisponible" }, 503);
+  };
+
+  const firstResult = await getMovies();
+  const secondResult = await getMovies();
+
+  assert.equal(firstResult.results.length, 20);
+  assert.deepEqual(secondResult, firstResult);
+  assert.equal(fetchCount, 4);
+  assert.equal(cache.has("popular"), false);
+  assert.equal(
+    warnLog.mock.calls.filter(
+      (call) => (call[0] as { event?: string }).event === "tmdb_partial_response",
+    ).length,
+    2,
   );
 });
 
@@ -159,18 +221,23 @@ test("ne met pas les erreurs HTTP en cache", async () => {
   let fetchCount = 0;
   const warnLog = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
 
-  globalThis.fetch = async () => {
+  globalThis.fetch = async (input) => {
     fetchCount += 1;
-    return createJsonResponse({ error: "TMDB indisponible" }, 503);
+    const page = new URL(input.toString()).searchParams.get("page");
+
+    return page === "1"
+      ? createJsonResponse({ error: "TMDB indisponible" }, 503)
+      : createJsonResponse(createPopularResponse(2, [21, 22]));
   };
 
   await assert.rejects(getMovies(), /Failed to fetch movies/);
   await assert.rejects(getMovies(), /Failed to fetch movies/);
 
-  assert.equal(fetchCount, 2);
+  assert.equal(fetchCount, 4);
   assert.equal(cache.has("popular"), false);
   assert.equal(warnLog.mock.calls.length, 2);
   assert.equal((warnLog.mock.calls[0]?.[0] as { status?: number }).status, 503);
+  assert.equal((warnLog.mock.calls[0]?.[0] as { page?: number }).page, 1);
 });
 
 test("ne met pas les réponses invalides en cache", async () => {
