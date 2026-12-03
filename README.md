@@ -25,6 +25,7 @@ Une fois les deux serveurs démarrés :
 - frontend : http://localhost:5173
 - backend : http://localhost:3000
 - vérification de l'API : http://localhost:3000/api/health
+- documentation de l'API (Swagger UI) : http://localhost:3000/docs, spec brute sur `/docs/openapi.yaml` (source : `backend/openapi.yaml`)
 
 ## Scripts disponibles
 
