@@ -60,8 +60,9 @@ onMounted(() => {
       <div
         v-for="media in favoritesStore.favorites"
         :key="`${media.type}-${media.id}`"
-        class="min-w-0"
+        class="min-w-0 [&>article]:h-auto"
       >
+        <!-- MovieCard est en h-full : ici elle doit garder sa hauteur naturelle, sinon les notes débordent de la cellule -->
         <MovieCard :movie="media" />
         <FavoriteNotes :favorite="media" />
       </div>
