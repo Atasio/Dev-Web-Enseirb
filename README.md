@@ -17,8 +17,13 @@ copy backend\.env.example backend\.env
 copy frontend\.env.example frontend\.env
 npm run dev
 ```
+Ensuite, créez la base locale et le compte de démonstration :
 
-Sous macOS ou Linux, remplacez `copy` par `cp`.
+```bash
+cd backend
+npx prisma migrate deploy   # applique les migrations (crée dev.db)
+npm run db:seed
+```
 
 Une fois les deux serveurs démarrés :
 
