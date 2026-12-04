@@ -17,3 +17,5 @@ Thumbs.db
 
 backend/*.db
 backend/*.db-journal
+
+backend/src/generated/
